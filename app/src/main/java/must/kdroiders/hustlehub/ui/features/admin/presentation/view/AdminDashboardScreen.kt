@@ -35,6 +35,7 @@ import must.kdroiders.hustlehub.sharedComposables.HustlePullToRefreshBox
 import must.kdroiders.hustlehub.sharedComposables.HustleScaffold
 import must.kdroiders.hustlehub.ui.features.admin.presentation.view.components.AdminActionDialog
 import must.kdroiders.hustlehub.ui.features.admin.presentation.view.components.AdminAuditLogsTab
+import must.kdroiders.hustlehub.ui.features.admin.presentation.view.components.AdminFeedbackTab
 import must.kdroiders.hustlehub.ui.features.admin.presentation.view.components.AdminMiniAppsTab
 import must.kdroiders.hustlehub.ui.features.admin.presentation.view.components.AdminOverviewTab
 import must.kdroiders.hustlehub.ui.features.admin.presentation.view.components.AdminReportsTab
@@ -116,6 +117,11 @@ fun AdminDashboardScreen(
                 } else {
                     "Mini-Apps"
                 },
+                AdminTab.FEEDBACK to if (state.appFeedback.count { it.status == "NEW" } > 0) {
+                    "Feedback (${state.appFeedback.count { it.status == "NEW" }})"
+                } else {
+                    "Feedback"
+                },
             )
 
             PrimaryScrollableTabRow(
@@ -171,6 +177,11 @@ fun AdminDashboardScreen(
                             onPreviewMiniApp = onNavigateToMiniApp,
                             onApprove = viewModel::approveMiniApp,
                             onReject = viewModel::rejectMiniApp,
+                        )
+                        AdminTab.FEEDBACK -> AdminFeedbackTab(
+                            feedbackList = state.appFeedback,
+                            isLoading = state.isActionLoading,
+                            onUpdateStatus = viewModel::updateFeedbackStatus,
                         )
                     }
                 }

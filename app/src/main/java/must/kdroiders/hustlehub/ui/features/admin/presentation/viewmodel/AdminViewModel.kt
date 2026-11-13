@@ -33,6 +33,7 @@ class AdminViewModel
                 AdminTab.SERVICES -> { }
                 AdminTab.AUDIT_LOGS -> loadAuditLogs()
                 AdminTab.MINI_APPS -> loadPendingMiniApps()
+                AdminTab.FEEDBACK -> loadAppFeedback()
             }
         }
 
@@ -46,6 +47,7 @@ class AdminViewModel
                     AdminTab.SERVICES -> { }
                     AdminTab.AUDIT_LOGS -> loadAuditLogs()
                     AdminTab.MINI_APPS -> loadPendingMiniApps()
+                    AdminTab.FEEDBACK -> loadAppFeedback()
                 }
                 _uiState.update { it.copy(isRefreshing = false) }
             }
@@ -252,6 +254,49 @@ class AdminViewModel
                     },
                     onFailure = { err ->
                         _uiState.update { it.copy(error = err.message) }
+                    },
+                )
+            }
+        }
+
+        fun loadAppFeedback() {
+            viewModelScope.launch {
+                _uiState.update { it.copy(isLoading = true, error = null) }
+                adminRepository.getAppFeedback().fold(
+                    onSuccess = { list ->
+                        _uiState.update { it.copy(appFeedback = list, isLoading = false) }
+                    },
+                    onFailure = { err ->
+                        _uiState.update { it.copy(isLoading = false, error = err.message) }
+                    },
+                )
+            }
+        }
+
+        fun updateFeedbackStatus(
+            id: String,
+            status: String,
+            adminNotes: String? = null,
+        ) {
+            _uiState.update { it.copy(isActionLoading = true, error = null) }
+            viewModelScope.launch {
+                adminRepository.updateFeedbackStatus(id = id, status = status, adminNotes = adminNotes).fold(
+                    onSuccess = {
+                        _uiState.update {
+                            it.copy(
+                                isActionLoading = false,
+                                successMessage = "Feedback updated to $status",
+                            )
+                        }
+                        loadAppFeedback()
+                    },
+                    onFailure = { err ->
+                        _uiState.update {
+                            it.copy(
+                                isActionLoading = false,
+                                error = err.message ?: "Failed to update feedback status",
+                            )
+                        }
                     },
                 )
             }

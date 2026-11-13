@@ -7,6 +7,8 @@ import must.kdroiders.hustlehub.ui.features.admin.domain.model.AdminAuditLogItem
 import must.kdroiders.hustlehub.ui.features.admin.domain.model.AdminReportItem
 import must.kdroiders.hustlehub.ui.features.admin.domain.model.AdminUserItem
 import must.kdroiders.hustlehub.ui.features.admin.domain.repository.AdminRepository
+import must.kdroiders.hustlehub.ui.features.feedback.data.remote.dto.AppFeedbackRemoteDto
+import must.kdroiders.hustlehub.ui.features.feedback.data.remote.dto.UpdateFeedbackStatusRequestDto
 import must.kdroiders.hustlehub.ui.features.miniapp.data.remote.dto.MiniAppRemoteDto
 import must.kdroiders.hustlehub.ui.features.miniapp.data.remote.dto.ReviewMiniAppRequestDto
 import javax.inject.Inject
@@ -187,6 +189,31 @@ class AdminRepositoryImpl
                 val response = apiService.reviewMiniApp(
                     id = id,
                     body = ReviewMiniAppRequestDto(status = status, adminNotes = adminNotes),
+                )
+                response.data ?: throw IllegalStateException(response.message)
+            }
+
+        override suspend fun getAppFeedback(
+            page: Int,
+            size: Int,
+            maxRating: Int?,
+            status: String?,
+        ): Result<List<AppFeedbackRemoteDto>> =
+            runCatching {
+                val response = apiService.getAppFeedback(page = page, size = size, maxRating = maxRating, status = status)
+                val data = response.data ?: throw IllegalStateException(response.message)
+                data.content
+            }
+
+        override suspend fun updateFeedbackStatus(
+            id: String,
+            status: String,
+            adminNotes: String?,
+        ): Result<AppFeedbackRemoteDto> =
+            runCatching {
+                val response = apiService.updateFeedbackStatus(
+                    id = id,
+                    body = UpdateFeedbackStatusRequestDto(status = status, adminNotes = adminNotes),
                 )
                 response.data ?: throw IllegalStateException(response.message)
             }

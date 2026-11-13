@@ -36,6 +36,9 @@ import must.kdroiders.hustlehub.ui.features.chat.data.remote.ChatWebSocketServic
 import must.kdroiders.hustlehub.ui.features.chat.data.remote.ConversationApiService
 import must.kdroiders.hustlehub.ui.features.chat.data.repository.ChatRepositoryImpl
 import must.kdroiders.hustlehub.ui.features.chat.domain.repository.ChatRepository
+import must.kdroiders.hustlehub.ui.features.feedback.data.remote.AppFeedbackApiService
+import must.kdroiders.hustlehub.ui.features.feedback.data.repository.AppFeedbackRepositoryImpl
+import must.kdroiders.hustlehub.ui.features.feedback.domain.repository.AppFeedbackRepository
 import must.kdroiders.hustlehub.ui.features.home.data.remote.DiscoveryApiService
 import must.kdroiders.hustlehub.ui.features.home.data.repository.AiSearchRepositoryImpl
 import must.kdroiders.hustlehub.ui.features.home.domain.repository.AiSearchRepository
@@ -298,6 +301,12 @@ object AppModule {
         miniAppDao: MiniAppDao,
         miniAppApiService: MiniAppApiService,
     ): MiniAppRepository = MiniAppRepositoryImpl(miniAppDao, miniAppApiService)
+
+    @Provides
+    @Singleton
+    fun provideAppFeedbackRepository(
+        appFeedbackApiService: AppFeedbackApiService,
+    ): AppFeedbackRepository = AppFeedbackRepositoryImpl(appFeedbackApiService)
 }
 
 private class NoopAuthRepository : AuthRepository {

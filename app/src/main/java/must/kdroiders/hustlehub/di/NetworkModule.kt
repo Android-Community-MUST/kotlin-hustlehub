@@ -16,6 +16,7 @@ import must.kdroiders.hustlehub.ui.features.auth.data.remote.AuthApiService
 import must.kdroiders.hustlehub.ui.features.bookmarks.data.remote.BookmarkApiService
 import must.kdroiders.hustlehub.ui.features.chat.data.remote.ConversationApiService
 import must.kdroiders.hustlehub.ui.features.chat.data.remote.KeyExchangeApiService
+import must.kdroiders.hustlehub.ui.features.feedback.data.remote.AppFeedbackApiService
 import must.kdroiders.hustlehub.ui.features.home.data.remote.DiscoveryApiService
 import must.kdroiders.hustlehub.ui.features.media.data.remote.MediaApiService
 import must.kdroiders.hustlehub.ui.features.miniapp.data.remote.MiniAppApiService
@@ -194,4 +195,8 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideMiniAppApiService(retrofit: Retrofit): MiniAppApiService = retrofit.create(MiniAppApiService::class.java)
+
+    @Provides
+    @Singleton
+    fun provideAppFeedbackApiService(retrofit: Retrofit): AppFeedbackApiService = retrofit.create(AppFeedbackApiService::class.java)
 }

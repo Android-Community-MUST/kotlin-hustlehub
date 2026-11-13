@@ -42,7 +42,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -63,6 +65,7 @@ import must.kdroiders.hustlehub.sharedComposables.HustleButton
 import must.kdroiders.hustlehub.sharedComposables.HustleButtonVariant
 import must.kdroiders.hustlehub.sharedComposables.HustleScaffold
 import must.kdroiders.hustlehub.sharedComposables.HustleTextField
+import must.kdroiders.hustlehub.ui.features.feedback.presentation.view.AppRatingBottomSheet
 import must.kdroiders.hustlehub.ui.features.settings.presentation.components.LogOutButton
 import must.kdroiders.hustlehub.ui.features.settings.presentation.components.ProfileIdentityCard
 import must.kdroiders.hustlehub.ui.features.settings.presentation.components.SettingsDivider
@@ -91,6 +94,7 @@ fun SettingsScreen(
     val state by settingsViewModel.uiState.collectAsState()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    var showRatingSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         settingsViewModel.events.collect { event ->
@@ -116,12 +120,16 @@ fun SettingsScreen(
                 is SettingsEvent.NavigateToReport,
                 -> onNavigateToHelp()
                 is SettingsEvent.TriggerRateApp -> {
-                    (context as? Activity ?: context.findActivity())?.let { activity ->
-                        settingsViewModel.launchReviewFlow(activity)
-                    }
+                    showRatingSheet = true
                 }
             }
         }
+    }
+
+    if (showRatingSheet) {
+        AppRatingBottomSheet(
+            onDismiss = { showRatingSheet = false },
+        )
     }
 
     if (state.showThemeDialog) {

@@ -4,6 +4,7 @@ import must.kdroiders.hustlehub.ui.features.admin.domain.model.AdminAnalytics
 import must.kdroiders.hustlehub.ui.features.admin.domain.model.AdminAuditLogItem
 import must.kdroiders.hustlehub.ui.features.admin.domain.model.AdminReportItem
 import must.kdroiders.hustlehub.ui.features.admin.domain.model.AdminUserItem
+import must.kdroiders.hustlehub.ui.features.feedback.data.remote.dto.AppFeedbackRemoteDto
 import must.kdroiders.hustlehub.ui.features.miniapp.data.remote.dto.MiniAppRemoteDto
 
 interface AdminRepository {
@@ -63,4 +64,17 @@ interface AdminRepository {
         status: String,
         adminNotes: String? = null,
     ): Result<MiniAppRemoteDto>
+
+    suspend fun getAppFeedback(
+        page: Int = 0,
+        size: Int = 50,
+        maxRating: Int? = null,
+        status: String? = null,
+    ): Result<List<AppFeedbackRemoteDto>>
+
+    suspend fun updateFeedbackStatus(
+        id: String,
+        status: String,
+        adminNotes: String? = null,
+    ): Result<AppFeedbackRemoteDto>
 }

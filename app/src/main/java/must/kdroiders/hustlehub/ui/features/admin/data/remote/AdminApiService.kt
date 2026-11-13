@@ -7,6 +7,8 @@ import must.kdroiders.hustlehub.ui.features.admin.data.remote.dto.AdminAnalytics
 import must.kdroiders.hustlehub.ui.features.admin.data.remote.dto.AuditLogResponseDto
 import must.kdroiders.hustlehub.ui.features.admin.data.remote.dto.ReportResponseDto
 import must.kdroiders.hustlehub.ui.features.admin.data.remote.dto.UserAdminViewDto
+import must.kdroiders.hustlehub.ui.features.feedback.data.remote.dto.AppFeedbackRemoteDto
+import must.kdroiders.hustlehub.ui.features.feedback.data.remote.dto.UpdateFeedbackStatusRequestDto
 import must.kdroiders.hustlehub.ui.features.miniapp.data.remote.dto.MiniAppRemoteDto
 import must.kdroiders.hustlehub.ui.features.miniapp.data.remote.dto.ReviewMiniAppRequestDto
 import retrofit2.http.Body
@@ -105,4 +107,18 @@ interface AdminApiService {
         @Path("id") id: String,
         @Body body: ReviewMiniAppRequestDto,
     ): ApiResponse<MiniAppRemoteDto>
+
+    @GET("/api/v1/admin/feedback/app")
+    suspend fun getAppFeedback(
+        @Query("page") page: Int = 0,
+        @Query("size") size: Int = 50,
+        @Query("maxRating") maxRating: Int? = null,
+        @Query("status") status: String? = null,
+    ): ApiResponse<PageResponse<AppFeedbackRemoteDto>>
+
+    @PATCH("/api/v1/admin/feedback/app/{id}/status")
+    suspend fun updateFeedbackStatus(
+        @Path("id") id: String,
+        @Body body: UpdateFeedbackStatusRequestDto,
+    ): ApiResponse<AppFeedbackRemoteDto>
 }
