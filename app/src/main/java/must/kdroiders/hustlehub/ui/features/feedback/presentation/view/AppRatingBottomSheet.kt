@@ -32,7 +32,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -43,11 +42,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import must.kdroiders.hustlehub.core.review.findActivity
@@ -55,8 +52,6 @@ import must.kdroiders.hustlehub.sharedComposables.HustleButton
 import must.kdroiders.hustlehub.sharedComposables.HustleButtonVariant
 import must.kdroiders.hustlehub.sharedComposables.HustleTextField
 import must.kdroiders.hustlehub.ui.features.feedback.presentation.viewmodel.AppRatingViewModel
-
-private val StarGold = Color(0xFFFFB300)
 
 private val FeedbackCategories = listOf(
     "BUGS" to "App Bugs / Crash",
@@ -82,8 +77,13 @@ fun AppRatingBottomSheet(
     var selectedCategory by remember { mutableStateOf("BUGS") }
     var commentText by remember { mutableStateOf("") }
 
+    val dismissSheet: () -> Unit = {
+        viewModel.clearState()
+        onDismiss()
+    }
+
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = dismissSheet,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         containerColor = MaterialTheme.colorScheme.surface,
@@ -125,7 +125,11 @@ fun AppRatingBottomSheet(
                     Icon(
                         imageVector = if (isSelected) Icons.Filled.Star else Icons.Outlined.StarOutline,
                         contentDescription = "$star Stars",
-                        tint = if (isSelected) StarGold else MaterialTheme.colorScheme.outlineVariant,
+                        tint = if (isSelected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.outlineVariant
+                        },
                         modifier = Modifier
                             .size(44.dp)
                             .clickable(
@@ -140,9 +144,8 @@ fun AppRatingBottomSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Branch A: Positive Rating (4 or 5 stars) -> Direct to Google Play
             AnimatedVisibility(
-                visible = selectedRating >= 4,
+                visible = selectedRating > 0,
                 enter = fadeIn() + expandVertically(),
                 exit = fadeOut() + shrinkVertically(),
             ) {
@@ -150,59 +153,6 @@ fun AppRatingBottomSheet(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(
-                        text = "We're thrilled you're loving HustleHub!",
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.primary,
-                        textAlign = TextAlign.Center,
-                    )
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Text(
-                        text = "Would you mind sharing a quick review on Google Play to support our campus platform?",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    HustleButton(
-                        text = "Rate on Google Play",
-                        icon = Icons.Default.Star,
-                        variant = HustleButtonVariant.Primary,
-                        onClick = {
-                            activity?.let { viewModel.launchPlayStoreReview(it) }
-                            onDismiss()
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-
-            // Branch B: Negative / Constructive Rating (1 to 3 stars) -> Internal Support Form
-            AnimatedVisibility(
-                visible = selectedRating in 1..3,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = "We're sorry to hear that. What can we do better?",
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center,
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // Category selection chips
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -222,8 +172,8 @@ fun AppRatingBottomSheet(
                     HustleTextField(
                         value = commentText,
                         onValueChange = { commentText = it },
-                        label = "Tell us what happened",
-                        placeholder = "Your feedback is sent directly to the campus admin team to fix...",
+                        label = "Share a thought (optional)",
+                        placeholder = "Tell us what you like or what we can improve...",
                         singleLine = false,
                         minLines = 3,
                         modifier = Modifier.fillMaxWidth(),
@@ -241,7 +191,7 @@ fun AppRatingBottomSheet(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     HustleButton(
-                        text = "Send Feedback to Support",
+                        text = "Submit",
                         icon = Icons.Default.Send,
                         variant = HustleButtonVariant.Primary,
                         loading = state.isSubmitting,
@@ -251,28 +201,12 @@ fun AppRatingBottomSheet(
                                 rating = selectedRating,
                                 category = selectedCategory,
                                 comment = commentText,
-                                onComplete = onDismiss,
+                                activity = activity,
+                                onComplete = dismissSheet,
                             )
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // Safe Google Play policy compliance escape hatch
-                    TextButton(
-                        onClick = {
-                            activity?.let { viewModel.openPlayStoreDirectly(it) }
-                            onDismiss()
-                        },
-                    ) {
-                        Text(
-                            text = "Prefer to review on Google Play?",
-                            style = MaterialTheme.typography.bodySmall,
-                            textDecoration = TextDecoration.Underline,
-                            color = MaterialTheme.colorScheme.outline,
-                        )
-                    }
                 }
             }
         }

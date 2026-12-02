@@ -32,10 +32,13 @@ class AppRatingViewModel
         private val _uiState = MutableStateFlow(AppRatingUiState())
         val uiState: StateFlow<AppRatingUiState> = _uiState.asStateFlow()
 
+        internal var isDebugBuild: Boolean = BuildConfig.DEBUG
+
         fun submitFeedback(
             rating: Int,
             category: String,
             comment: String,
+            activity: Activity? = null,
             onComplete: () -> Unit,
         ) {
             _uiState.update { it.copy(isSubmitting = true, error = null) }
@@ -54,13 +57,16 @@ class AppRatingViewModel
                 feedbackRepository.submitFeedback(request).fold(
                     onSuccess = {
                         _uiState.update { it.copy(isSubmitting = false, isSuccess = true) }
+                        if (!isDebugBuild && rating >= 4 && activity != null) {
+                            triggerPlayStoreReview(activity)
+                        }
                         onComplete()
                     },
                     onFailure = { err ->
                         _uiState.update {
                             it.copy(
                                 isSubmitting = false,
-                                error = err.message ?: "Failed to submit feedback. Please try again.",
+                                error = err.message ?: "Failed to submit rating. Please try again.",
                             )
                         }
                     },
@@ -70,10 +76,14 @@ class AppRatingViewModel
 
         fun launchPlayStoreReview(activity: Activity) {
             viewModelScope.launch {
-                val launched = appReviewManager.launchDirectReview(activity)
-                if (!launched) {
-                    appReviewManager.openPlayStorePage(activity)
-                }
+                triggerPlayStoreReview(activity)
+            }
+        }
+
+        private suspend fun triggerPlayStoreReview(activity: Activity) {
+            val launched = appReviewManager.launchDirectReview(activity)
+            if (!launched) {
+                appReviewManager.openPlayStorePage(activity)
             }
         }
 

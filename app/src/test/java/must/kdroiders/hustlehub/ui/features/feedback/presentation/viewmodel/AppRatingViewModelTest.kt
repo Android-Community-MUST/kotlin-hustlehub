@@ -44,22 +44,33 @@ class AppRatingViewModelTest {
     }
 
     private class FakeAppReviewManager : AppReviewManager {
+        var directReviewResult = true
+        var directReviewCalls = 0
+        var openPlayStoreCalls = 0
+
         override suspend fun isEligibleForReview(): Boolean = true
         override suspend fun recordAppOpen() = Unit
         override suspend fun recordSignificantAction() = Unit
         override suspend fun launchReviewIfEligible(activity: Activity): Boolean = true
-        override suspend fun launchDirectReview(activity: Activity): Boolean = true
-        override fun openPlayStorePage(context: Context) = Unit
+        override suspend fun launchDirectReview(activity: Activity): Boolean {
+            directReviewCalls++
+            return directReviewResult
+        }
+        override fun openPlayStorePage(context: Context) {
+            openPlayStoreCalls++
+        }
     }
 
     private lateinit var repository: FakeAppFeedbackRepository
+    private lateinit var reviewManager: FakeAppReviewManager
     private lateinit var viewModel: AppRatingViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         repository = FakeAppFeedbackRepository()
-        viewModel = AppRatingViewModel(repository, FakeAppReviewManager())
+        reviewManager = FakeAppReviewManager()
+        viewModel = AppRatingViewModel(repository, reviewManager)
     }
 
     @After
@@ -95,6 +106,45 @@ class AppRatingViewModelTest {
             assertFalse(state.isSuccess)
             assertFalse(state.isSubmitting)
             assertEquals("Server unavailable", state.error)
+        }
+
+    @Test
+    fun `submitFeedback in debug stays local without launching Play Store`() =
+        runTest {
+            val activity = io.mockk.mockk<Activity>(relaxed = true)
+            viewModel.isDebugBuild = true
+            var completed = false
+
+            viewModel.submitFeedback(
+                rating = 5,
+                category = "OTHER",
+                comment = "Great app",
+                activity = activity,
+                onComplete = { completed = true },
+            )
+
+            assertTrue(completed)
+            assertEquals(0, reviewManager.directReviewCalls)
+            assertEquals(0, reviewManager.openPlayStoreCalls)
+        }
+
+    @Test
+    fun `submitFeedback in release launches Play review and falls back to Play Store on failure`() =
+        runTest {
+            val activity = io.mockk.mockk<Activity>(relaxed = true)
+            viewModel.isDebugBuild = false
+            reviewManager.directReviewResult = false
+
+            viewModel.submitFeedback(
+                rating = 5,
+                category = "OTHER",
+                comment = "Great app",
+                activity = activity,
+                onComplete = {},
+            )
+
+            assertEquals(1, reviewManager.directReviewCalls)
+            assertEquals(1, reviewManager.openPlayStoreCalls)
         }
 
     @Test
