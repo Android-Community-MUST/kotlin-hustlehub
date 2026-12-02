@@ -116,4 +116,5 @@ native/
 
 # Android build artifacts
 android/
+docs/pitch
 

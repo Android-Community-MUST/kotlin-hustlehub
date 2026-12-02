@@ -2,16 +2,23 @@ package must.kdroiders.hustlehub.core.api
 
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
+import must.kdroiders.hustlehub.BuildConfig
 import okhttp3.Interceptor
 import okhttp3.Response
 import timber.log.Timber
+import java.net.URI
 import java.util.concurrent.TimeUnit
 
 class AuthInterceptor(
     private val firebaseAuth: FirebaseAuth?,
+    private val allowedHost: String? = runCatching { URI(BuildConfig.BASE_URL).host }.getOrNull(),
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
+
+        if (!allowedHost.isNullOrBlank() && !originalRequest.url.host.equals(allowedHost, ignoreCase = true)) {
+            return chain.proceed(originalRequest)
+        }
 
         val currentUser = firebaseAuth?.currentUser
         if (currentUser == null) {

@@ -4,6 +4,8 @@ import must.kdroiders.hustlehub.ui.features.admin.domain.model.AdminAnalytics
 import must.kdroiders.hustlehub.ui.features.admin.domain.model.AdminAuditLogItem
 import must.kdroiders.hustlehub.ui.features.admin.domain.model.AdminReportItem
 import must.kdroiders.hustlehub.ui.features.admin.domain.model.AdminUserItem
+import must.kdroiders.hustlehub.ui.features.feedback.data.remote.dto.AppFeedbackRemoteDto
+import must.kdroiders.hustlehub.ui.features.miniapp.data.remote.dto.MiniAppRemoteDto
 
 enum class AdminTab {
     OVERVIEW,
@@ -11,6 +13,8 @@ enum class AdminTab {
     USERS,
     SERVICES,
     AUDIT_LOGS,
+    MINI_APPS,
+    FEEDBACK,
 }
 
 enum class AdminUserFilter {
@@ -44,6 +48,8 @@ data class AdminUiState(
     val reports: List<AdminReportItem> = emptyList(),
     val reportStatusFilter: String? = null,
     val auditLogs: List<AdminAuditLogItem> = emptyList(),
+    val pendingMiniApps: List<MiniAppRemoteDto> = emptyList(),
+    val appFeedback: List<AppFeedbackRemoteDto> = emptyList(),
     val activeActionTarget: AdminActionTarget? = null,
     val isActionLoading: Boolean = false,
 )

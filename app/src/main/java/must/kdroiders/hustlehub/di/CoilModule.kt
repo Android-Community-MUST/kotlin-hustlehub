@@ -14,6 +14,7 @@ import dagger.hilt.components.SingletonComponent
 import must.kdroiders.hustlehub.BuildConfig
 import okhttp3.OkHttpClient
 import java.io.File
+import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
 @Module
@@ -22,13 +23,20 @@ object CoilModule {
     private const val DISK_CACHE_SIZE_BYTES = 100L * 1024L * 1024L
     private const val MEMORY_FRACTION = 0.25
     private const val CROSSFADE_DURATION_MS = 300
+    private const val IMAGE_TIMEOUT_SECONDS = 15L
 
     @Provides
     @Singleton
     fun provideImageLoader(
         @ApplicationContext context: Context,
-        okHttpClient: OkHttpClient,
     ): ImageLoader {
+        // Dedicated unauthenticated client so third-party image hosts never receive Firebase ID tokens.
+        val imageHttpClient = OkHttpClient
+            .Builder()
+            .connectTimeout(IMAGE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(IMAGE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .build()
+
         return ImageLoader
             .Builder(context)
             .memoryCache {
@@ -43,7 +51,7 @@ object CoilModule {
                     .maxSizeBytes(DISK_CACHE_SIZE_BYTES)
                     .build()
             }.crossfade(CROSSFADE_DURATION_MS)
-            .okHttpClient(okHttpClient)
+            .okHttpClient(imageHttpClient)
             .memoryCachePolicy(CachePolicy.ENABLED)
             .diskCachePolicy(CachePolicy.ENABLED)
             .networkCachePolicy(CachePolicy.ENABLED)
