@@ -55,7 +55,7 @@ class AdminViewModelTest {
         Dispatchers.setMain(testDispatcher)
         adminRepository = mockk(relaxed = true)
         coEvery { adminRepository.getAnalytics() } returns Result.success(
-            AdminAnalytics(0, 0, 0, 0, 0.0),
+            AdminAnalytics(),
         )
         coEvery { adminRepository.getReports(any(), any(), any()) } returns Result.success(emptyList())
         coEvery { adminRepository.getUsers(any(), any()) } returns Result.success(emptyList())

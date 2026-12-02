@@ -14,7 +14,11 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.util.concurrent.Executors
 
+@RunWith(RobolectricTestRunner::class)
 class AuthInterceptorTest {
     private fun executeRequest(
         interceptor: AuthInterceptor,
@@ -36,7 +40,15 @@ class AuthInterceptorTest {
                     .build()
             }.build()
 
-        client.newCall(Request.Builder().url(url).build()).execute().close()
+        val executor = Executors.newSingleThreadExecutor()
+        try {
+            executor
+                .submit {
+                    client.newCall(Request.Builder().url(url).build()).execute().close()
+                }.get()
+        } finally {
+            executor.shutdown()
+        }
         return requireNotNull(capturedRequest)
     }
 
