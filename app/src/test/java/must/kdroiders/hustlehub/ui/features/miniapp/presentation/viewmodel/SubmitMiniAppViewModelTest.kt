@@ -2,11 +2,15 @@ package must.kdroiders.hustlehub.ui.features.miniapp.presentation.viewmodel
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import must.kdroiders.hustlehub.core.api.ApiResponse
+import must.kdroiders.hustlehub.ui.features.media.domain.repository.StorageRepository
+import must.kdroiders.hustlehub.ui.features.media.domain.repository.UploadResult
 import must.kdroiders.hustlehub.ui.features.miniapp.data.remote.MiniAppApiService
 import must.kdroiders.hustlehub.ui.features.miniapp.data.remote.dto.CreateMiniAppRequestDto
 import must.kdroiders.hustlehub.ui.features.miniapp.data.remote.dto.MiniAppRemoteDto
@@ -66,14 +70,32 @@ class SubmitMiniAppViewModelTest {
             )
     }
 
+    private class FakeStorageRepository : StorageRepository {
+        var nextUploadResult: UploadResult = UploadResult.Success("https://storage.googleapis.com/bucket/miniapp.jpg")
+
+        override fun uploadPortfolioImage(
+            serviceId: String,
+            imageBytes: ByteArray,
+        ): Flow<UploadResult> = flowOf(UploadResult.Progress(0.5f), nextUploadResult)
+
+        override fun uploadMiniAppImage(
+            miniAppId: String,
+            imageBytes: ByteArray,
+        ): Flow<UploadResult> = flowOf(UploadResult.Progress(0.5f), nextUploadResult)
+
+        override fun enqueueResumableUpload(filePath: String): java.util.UUID = java.util.UUID.randomUUID()
+    }
+
     private lateinit var apiService: FakeMiniAppApiService
+    private lateinit var storageRepository: FakeStorageRepository
     private lateinit var viewModel: SubmitMiniAppViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         apiService = FakeMiniAppApiService()
-        viewModel = SubmitMiniAppViewModel(apiService)
+        storageRepository = FakeStorageRepository()
+        viewModel = SubmitMiniAppViewModel(apiService, storageRepository)
     }
 
     @After
@@ -129,5 +151,48 @@ class SubmitMiniAppViewModelTest {
             viewModel.submit()
 
             assertTrue(viewModel.uiState.value.isSuccess)
+        }
+
+    @Test
+    fun `onEntryUrlChange forces lowercase and strips whitespace`() {
+        viewModel.onEntryUrlChange(" Https://Canteen.MUST.ac.ke ")
+
+        assertEquals("https://canteen.must.ac.ke", viewModel.uiState.value.entryUrl)
+        assertNull(viewModel.uiState.value.entryUrlError)
+    }
+
+    @Test
+    fun `onIconUrlChange and onCoverPhotoUrlChange lowercase scheme and host while keeping path case`() {
+        viewModel.onIconUrlChange(" HTTPS://CDN.Example.com/Assets/Logo.PNG ")
+        viewModel.onCoverPhotoUrlChange("HTTPS://CDN.Example.com/Banner.jpg")
+
+        assertEquals("https://cdn.example.com/Assets/Logo.PNG", viewModel.uiState.value.iconUrl)
+        assertEquals("https://cdn.example.com/Banner.jpg", viewModel.uiState.value.coverPhotoUrl)
+        assertNull(viewModel.uiState.value.iconUrlError)
+        assertNull(viewModel.uiState.value.coverPhotoUrlError)
+    }
+
+    @Test
+    fun `onIconUrlChange rejects non-HTTPS urls`() {
+        viewModel.onIconUrlChange("http://example.com/icon.png")
+
+        assertNotNull(viewModel.uiState.value.iconUrlError)
+    }
+
+    @Test
+    fun `uploadMiniAppImage populates target url on success and sets error on failure`() =
+        runTest {
+            storageRepository.nextUploadResult = UploadResult.Success("https://storage.googleapis.com/icon.jpg")
+            viewModel.uploadMiniAppImage(MiniAppImageTarget.ICON, ByteArray(4))
+
+            assertEquals("https://storage.googleapis.com/icon.jpg", viewModel.uiState.value.iconUrl)
+            assertFalse(viewModel.uiState.value.isUploadingIcon)
+            assertNull(viewModel.uiState.value.iconUrlError)
+
+            storageRepository.nextUploadResult = UploadResult.Error("Upload failed")
+            viewModel.uploadMiniAppImage(MiniAppImageTarget.COVER, ByteArray(4))
+
+            assertFalse(viewModel.uiState.value.isUploadingCover)
+            assertEquals("Upload failed", viewModel.uiState.value.coverPhotoUrlError)
         }
 }

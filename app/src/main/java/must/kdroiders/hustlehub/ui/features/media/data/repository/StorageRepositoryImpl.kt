@@ -1,5 +1,6 @@
 package must.kdroiders.hustlehub.ui.features.media.data.repository
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import must.kdroiders.hustlehub.ui.features.media.data.remote.MediaApiService
@@ -21,9 +22,10 @@ class StorageRepositoryImpl
     ) : StorageRepository {
         private companion object {
             private const val MIME_JPEG = "image/jpeg"
-            private const val MIME_TEXT = "text/plain"
             private const val UPLOAD_TYPE_PORTFOLIO = "service"
-            private const val FILENAME_PREFIX = "portfolio_"
+            private const val UPLOAD_TYPE_MINIAPP = "miniapp"
+            private const val FILENAME_PREFIX_PORTFOLIO = "portfolio_"
+            private const val FILENAME_PREFIX_MINIAPP = "miniapp_"
             private const val FILENAME_SUFFIX = ".jpg"
             private const val TAG = "StorageRepositoryImpl"
         }
@@ -36,16 +38,40 @@ class StorageRepositoryImpl
             serviceId: String,
             imageBytes: ByteArray,
         ): Flow<UploadResult> =
+            uploadTypedImage(
+                type = UPLOAD_TYPE_PORTFOLIO,
+                entityId = serviceId.ifBlank { "unknown" },
+                filenamePrefix = FILENAME_PREFIX_PORTFOLIO,
+                imageBytes = imageBytes,
+            )
+
+        override fun uploadMiniAppImage(
+            miniAppId: String,
+            imageBytes: ByteArray,
+        ): Flow<UploadResult> =
+            uploadTypedImage(
+                type = UPLOAD_TYPE_MINIAPP,
+                entityId = miniAppId.ifBlank { "draft" },
+                filenamePrefix = FILENAME_PREFIX_MINIAPP,
+                imageBytes = imageBytes,
+            )
+
+        private fun uploadTypedImage(
+            type: String,
+            entityId: String,
+            filenamePrefix: String,
+            imageBytes: ByteArray,
+        ): Flow<UploadResult> =
             flow {
                 emit(UploadResult.Progress(0f))
 
                 try {
                     val requestFile = imageBytes.toRequestBody(MIME_JPEG.toMediaTypeOrNull())
-                    val fileName = "$FILENAME_PREFIX${System.currentTimeMillis()}$FILENAME_SUFFIX"
+                    val fileName = "$filenamePrefix${System.currentTimeMillis()}$FILENAME_SUFFIX"
                     val body = MultipartBody.Part.createFormData("file", fileName, requestFile)
 
-                    val typeBody = MultipartBody.Part.createFormData("type", UPLOAD_TYPE_PORTFOLIO)
-                    val entityIdBody = MultipartBody.Part.createFormData("entityId", serviceId.ifBlank { "unknown" })
+                    val typeBody = MultipartBody.Part.createFormData("type", type)
+                    val entityIdBody = MultipartBody.Part.createFormData("entityId", entityId)
 
                     emit(UploadResult.Progress(0.5f))
 
@@ -57,6 +83,8 @@ class StorageRepositoryImpl
                         Timber.w("$TAG: upload rejected → ${response.message}")
                         emit(UploadResult.Error(response.message))
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Timber.e(e, "$TAG: upload failed")
                     emit(UploadResult.Error(e.message ?: "Unknown error during upload"))

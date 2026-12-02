@@ -93,6 +93,7 @@ fun HustleTextField(
         capitalization != null -> capitalization
         keyboardOptions.capitalization != KeyboardCapitalization.None -> keyboardOptions.capitalization
         keyboardOptions.keyboardType in listOf(
+            KeyboardType.Uri,
             KeyboardType.Email,
             KeyboardType.Phone,
             KeyboardType.Number,
@@ -104,7 +105,18 @@ fun HustleTextField(
         singleLine -> KeyboardCapitalization.Words
         else -> KeyboardCapitalization.Sentences
     }
-    val effectiveKeyboardOptions = keyboardOptions.copy(capitalization = effectiveCapitalization)
+    val disableAutoCorrect = isPassword ||
+        effectiveCapitalization == KeyboardCapitalization.None ||
+        keyboardOptions.keyboardType in listOf(
+            KeyboardType.Uri,
+            KeyboardType.Email,
+            KeyboardType.Password,
+            KeyboardType.Ascii,
+        )
+    val effectiveKeyboardOptions = keyboardOptions.copy(
+        capitalization = effectiveCapitalization,
+        autoCorrectEnabled = if (disableAutoCorrect) false else keyboardOptions.autoCorrectEnabled,
+    )
 
     var passwordVisible by remember { mutableStateOf(false) }
 

@@ -1,5 +1,8 @@
 package must.kdroiders.hustlehub.ui.features.miniapp.presentation.view
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -29,9 +33,11 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.BrokenImage
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Celebration
 import androidx.compose.material.icons.outlined.Checkroom
+import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.MiscellaneousServices
 import androidx.compose.material.icons.outlined.Palette
@@ -39,6 +45,7 @@ import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,18 +73,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
+import must.kdroiders.hustlehub.core.utils.ImageCompressor
 import must.kdroiders.hustlehub.sharedComposables.HustleBackButton
 import must.kdroiders.hustlehub.sharedComposables.HustleButton
 import must.kdroiders.hustlehub.sharedComposables.HustleScaffold
 import must.kdroiders.hustlehub.sharedComposables.HustleTextField
+import must.kdroiders.hustlehub.ui.features.miniapp.presentation.viewmodel.MiniAppImageTarget
 import must.kdroiders.hustlehub.ui.features.miniapp.presentation.viewmodel.SubmitMiniAppViewModel
 import must.kdroiders.hustlehub.ui.features.service.presentation.view.components.SectionLabel
 import must.kdroiders.hustlehub.ui.theme.CategoryNeonAmber
@@ -158,9 +172,36 @@ fun SubmitMiniAppScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
     var showCategorySheet by remember { mutableStateOf(false) }
+    var pendingImageTarget by remember { mutableStateOf<MiniAppImageTarget?>(null) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val coroutineScope = rememberCoroutineScope()
+
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        val target = pendingImageTarget ?: return@rememberLauncherForActivityResult
+        pendingImageTarget = null
+        if (uri == null) return@rememberLauncherForActivityResult
+
+        coroutineScope.launch {
+            val bytes = ImageCompressor.compressImage(context, uri)
+            if (bytes != null) {
+                viewModel.uploadMiniAppImage(target, bytes)
+            } else {
+                snackbarHostState.showSnackbar("Could not read selected image")
+            }
+        }
+    }
+
+    val launchImagePicker: (MiniAppImageTarget) -> Unit = { target ->
+        pendingImageTarget = target
+        imagePickerLauncher.launch(
+            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+        )
+    }
 
     val selectedCategoryOption = remember(state.category) {
         MINI_APP_CATEGORIES.firstOrNull { it.id == state.category }
@@ -451,9 +492,11 @@ fun SubmitMiniAppScreen(
                     enabled = !state.isEditMode,
                     isError = state.appIdError != null,
                     errorText = state.appIdError,
+                    capitalization = KeyboardCapitalization.None,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Ascii,
                         capitalization = KeyboardCapitalization.None,
+                        autoCorrectEnabled = false,
                         imeAction = ImeAction.Next,
                     ),
                     modifier = Modifier.fillMaxWidth(),
@@ -515,9 +558,11 @@ fun SubmitMiniAppScreen(
                     placeholder = "https://your-website.com",
                     isError = state.entryUrlError != null,
                     errorText = state.entryUrlError,
+                    capitalization = KeyboardCapitalization.None,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Uri,
                         capitalization = KeyboardCapitalization.None,
+                        autoCorrectEnabled = false,
                         imeAction = ImeAction.Next,
                     ),
                     modifier = Modifier.fillMaxWidth(),
@@ -554,39 +599,39 @@ fun SubmitMiniAppScreen(
                 )
             }
 
-            Column {
-                SectionLabel(text = "Icon Image URL (Optional)")
-                HustleTextField(
-                    value = state.iconUrl,
-                    onValueChange = viewModel::onIconUrlChange,
-                    placeholder = "https://example.com/icon.png",
-                    isError = state.iconUrlError != null,
-                    errorText = state.iconUrlError,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Uri,
-                        capitalization = KeyboardCapitalization.None,
-                        imeAction = ImeAction.Next,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+            MiniAppImageUrlField(
+                label = "Icon Image URL (Optional)",
+                value = state.iconUrl,
+                onValueChange = viewModel::onIconUrlChange,
+                placeholder = "https://example.com/icon.png",
+                errorText = state.iconUrlError,
+                isUploading = state.isUploadingIcon,
+                onPickImage = { launchImagePicker(MiniAppImageTarget.ICON) },
+                previewHeight = 56.dp,
+                previewWidth = 56.dp,
+                imeAction = ImeAction.Next,
+            )
 
-            Column {
-                SectionLabel(text = "Cover Banner URL (Optional)")
-                HustleTextField(
-                    value = state.coverPhotoUrl,
-                    onValueChange = viewModel::onCoverPhotoUrlChange,
-                    placeholder = "https://example.com/banner.jpg",
-                    isError = state.coverPhotoUrlError != null,
-                    errorText = state.coverPhotoUrlError,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Uri,
-                        capitalization = KeyboardCapitalization.None,
-                        imeAction = ImeAction.Done,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+            MiniAppImageUrlField(
+                label = "Cover Banner URL (Optional)",
+                value = state.coverPhotoUrl,
+                onValueChange = viewModel::onCoverPhotoUrlChange,
+                placeholder = "https://example.com/banner.jpg",
+                errorText = state.coverPhotoUrlError,
+                isUploading = state.isUploadingCover,
+                onPickImage = { launchImagePicker(MiniAppImageTarget.COVER) },
+                previewHeight = 120.dp,
+                previewWidth = null,
+                imeAction = ImeAction.Done,
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        focusManager.clearFocus()
+                        if (state.isFormValid && !state.isLoading) {
+                            viewModel.submit()
+                        }
+                    },
+                ),
+            )
 
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -599,6 +644,122 @@ fun SubmitMiniAppScreen(
             )
 
             Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun MiniAppImageUrlField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    errorText: String?,
+    isUploading: Boolean,
+    onPickImage: () -> Unit,
+    previewHeight: Dp,
+    previewWidth: Dp?,
+    imeAction: ImeAction,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+) {
+    var previewFailed by remember(value) { mutableStateOf(false) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SectionLabel(text = label)
+            TextButton(
+                onClick = onPickImage,
+                enabled = !isUploading,
+            ) {
+                if (isUploading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Uploading...")
+                } else {
+                    Icon(
+                        imageVector = Icons.Outlined.CloudUpload,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Upload")
+                }
+            }
+        }
+
+        HustleTextField(
+            value = value,
+            onValueChange = onValueChange,
+            placeholder = placeholder,
+            enabled = !isUploading,
+            isError = errorText != null,
+            errorText = errorText,
+            capitalization = KeyboardCapitalization.None,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Uri,
+                capitalization = KeyboardCapitalization.None,
+                autoCorrectEnabled = false,
+                imeAction = imeAction,
+            ),
+            keyboardActions = keyboardActions,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Text(
+            text = "Upload from device or paste a direct HTTPS image link (.png, .jpg, .webp).",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        if (value.startsWith("https://") && errorText == null) {
+            val previewModifier = if (previewWidth != null) {
+                Modifier.size(width = previewWidth, height = previewHeight)
+            } else {
+                Modifier
+                    .fillMaxWidth()
+                    .height(previewHeight)
+            }
+
+            if (previewFailed) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.BrokenImage,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = "Preview failed — make sure this is a direct image URL (not a Drive/webpage link).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            } else {
+                AsyncImage(
+                    model = value,
+                    contentDescription = "$label preview",
+                    contentScale = ContentScale.Crop,
+                    onSuccess = { previewFailed = false },
+                    onError = { previewFailed = true },
+                    modifier = previewModifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                            shape = RoundedCornerShape(12.dp),
+                        ),
+                )
+            }
         }
     }
 }

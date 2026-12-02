@@ -26,13 +26,14 @@ fun keysProperty(
 android {
     namespace = "must.kdroiders.hustlehub"
     compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         applicationId = "must.kdroiders.hustlehub"
         minSdk = 24
         targetSdk = 37
-        versionCode = 10
-        versionName = "1.0.5"
+        versionCode = 11
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "must.kdroiders.hustlehub.HiltTestRunner"
         vectorDrawables {

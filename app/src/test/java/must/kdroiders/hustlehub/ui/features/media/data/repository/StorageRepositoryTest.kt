@@ -72,4 +72,26 @@ class StorageRepositoryTest {
             assertTrue(results[2] is UploadResult.Error)
             assertEquals(errorMessage, (results[2] as UploadResult.Error).message)
         }
+
+    @Test
+    fun `uploadMiniAppImage emits Progress then Success on successful upload`() =
+        runTest {
+            val publicUrl = "https://example.com/media/miniapp.jpg"
+            coEvery { mockMediaApiService.uploadImage(any(), any(), any()) } returns ApiResponse(
+                success = true,
+                message = "Uploaded",
+                data = MediaUploadResponse(
+                    mediaId = "media456",
+                    url = publicUrl,
+                    thumbnailUrl = null,
+                    type = "miniapp",
+                ),
+            )
+
+            val results = repository.uploadMiniAppImage("must-canteen", ByteArray(10)).toList()
+
+            assertEquals(3, results.size)
+            assertTrue(results[2] is UploadResult.Success)
+            assertEquals(publicUrl, (results[2] as UploadResult.Success).url)
+        }
 }

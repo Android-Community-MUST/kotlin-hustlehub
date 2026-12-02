@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddBusiness
-import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Storefront
@@ -71,14 +70,14 @@ val defaultCampusMiniApps = listOf(
         coverPhotoUrl = "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=400",
         icon = Icons.Default.Restaurant,
     ),
-    CampusMiniAppItem(
-        appId = "mabby-food",
-        title = "Mabby",
-        description = "Meals & Treats",
-        url = "https://mabby.co.ke",
-        coverPhotoUrl = "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400",
-        icon = Icons.Default.Cake,
-    ),
+//    CampusMiniAppItem(
+//        appId = "mabby-food",
+//        title = "Mabby",
+//        description = "Meals & Treats",
+//        url = "https://mabby.co.ke",
+//        coverPhotoUrl = "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400",
+//        icon = Icons.Default.Cake,
+//    ),
     CampusMiniAppItem(
         appId = "must-events",
         title = "Campus Passes",
