@@ -6,4 +6,3 @@ import must.kdroiders.hustlehub.ui.features.feedback.data.remote.dto.CreateAppFe
 interface AppFeedbackRepository {
     suspend fun submitFeedback(request: CreateAppFeedbackRequestDto): Result<AppFeedbackRemoteDto>
 }
-

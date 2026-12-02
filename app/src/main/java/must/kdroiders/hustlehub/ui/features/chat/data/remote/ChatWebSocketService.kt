@@ -8,7 +8,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import must.kdroiders.hustlehub.BuildConfig
-import must.kdroiders.hustlehub.core.security.Base64Util
 import must.kdroiders.hustlehub.core.security.CryptoManager
 import must.kdroiders.hustlehub.core.security.KeyExchangeHandler
 import must.kdroiders.hustlehub.ui.features.chat.data.remote.dto.MessageResponse
@@ -83,21 +82,13 @@ class ChatWebSocketService
             Timber.tag("CHAT_WS").d("[CHAT_WS] Subscribing to %s", destination)
 
             return session.subscribe(StompSubscribeHeaders(destination)).map { frame ->
-                Timber.tag("CHAT_RECEIVE").d(
-                    "[CHAT_RECEIVE] Raw STOMP frame received on %s: %s",
-                    destination,
-                    frame.bodyAsText,
-                )
                 val response = gson.fromJson(frame.bodyAsText, MessageResponse::class.java)
                 Timber.tag("CHAT_RECEIVE").d(
-                    "[CHAT_RECEIVE] Parsed MessageResponse: id=%s, sender=%s, type=%s, encryptedContent=%s, content='%s', iv=%s, authTag=%s",
+                    "[CHAT_RECEIVE] Parsed MessageResponse: id=%s, sender=%s, type=%s, encrypted=%b",
                     response.id,
                     response.senderId,
                     response.type,
-                    response.encryptedContent,
-                    response.content,
-                    response.iv,
-                    response.authTag,
+                    !response.encryptedContent.isNullOrBlank(),
                 )
                 response
             }
@@ -144,11 +135,9 @@ class ChatWebSocketService
                 ?: throw IllegalStateException("STOMP session not initialized")
 
             Timber.tag("CHAT_SEND").d(
-                "[CHAT_SEND] ChatWebSocketService.sendMessage: convId=%s, otherUserId=%s, type=%s, content='%s'",
+                "[CHAT_SEND] ChatWebSocketService.sendMessage: convId=%s, type=%s",
                 request.conversationId,
-                otherUserId,
                 request.type,
-                request.content,
             )
 
             val secretKey = keyExchangeHandler.getCachedSecret(request.conversationId)
@@ -160,16 +149,9 @@ class ChatWebSocketService
                     request.conversationId,
                 )
                 val payloadJson = gson.toJson(request)
-                Timber.tag("CHAT_SEND").d("[CHAT_SEND] Sending plaintext STOMP payload: %s", payloadJson)
                 session.sendText("/app/chat.send", payloadJson)
                 return
             }
-
-            val keyBase64 = runCatching { Base64Util.encodeToString(secretKey.encoded) }.getOrDefault("<unknown>")
-            Timber.tag("CHAT_SEND").d(
-                "[CHAT_SEND] Using SecretKey (Base64): %s to encrypt message for /app/chat.send",
-                keyBase64,
-            )
 
             val finalRequest: SendMessageRequest = if (!request.content.isNullOrBlank()) {
                 val encrypted = cryptoManager.encrypt(request.content, secretKey)
@@ -185,8 +167,8 @@ class ChatWebSocketService
 
             val payloadJson = gson.toJson(finalRequest)
             Timber.tag("CHAT_SEND").d(
-                "[CHAT_SEND] Sending encrypted STOMP payload to /app/chat.send: %s",
-                payloadJson,
+                "[CHAT_SEND] Sending encrypted STOMP payload to /app/chat.send for convId=%s",
+                request.conversationId,
             )
             session.sendText("/app/chat.send", payloadJson)
         }

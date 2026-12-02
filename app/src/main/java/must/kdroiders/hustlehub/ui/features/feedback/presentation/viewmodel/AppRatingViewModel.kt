@@ -85,4 +85,3 @@ class AppRatingViewModel
             _uiState.value = AppRatingUiState()
         }
     }
-

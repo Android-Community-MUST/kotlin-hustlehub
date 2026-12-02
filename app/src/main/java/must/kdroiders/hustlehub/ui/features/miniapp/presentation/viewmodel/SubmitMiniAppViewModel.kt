@@ -303,7 +303,7 @@ class SubmitMiniAppViewModel
         private fun validateAppId(id: String): String? {
             return when {
                 id.isBlank() -> "Unique App ID is required"
-                id.length < 2 -> "App ID must be at least 2 characters"
+                id.length < 3 -> "App ID must be at least 3 characters"
                 !id.matches(Regex("^[a-z0-9-]+$")) -> "Only lowercase letters, numbers, and hyphens allowed"
                 else -> null
             }

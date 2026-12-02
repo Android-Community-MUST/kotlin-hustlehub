@@ -31,15 +31,14 @@ android {
         applicationId = "must.kdroiders.hustlehub"
         minSdk = 24
         targetSdk = 37
-        versionCode = 9
-        versionName = "1.0.4"
+        versionCode = 10
+        versionName = "1.0.5"
 
         testInstrumentationRunner = "must.kdroiders.hustlehub.HiltTestRunner"
         vectorDrawables {
             useSupportLibrary = true
         }
 
-        buildConfigField("String", "GEMINI_API_KEY", "\"${keysProperty("GEMINI_API_KEY")}\"")
         buildConfigField("String", "MAPS_API_KEY", "\"${keysProperty("MAPS_API_KEY")}\"")
         buildConfigField("String", "BASE_URL", "\"${keysProperty("BASE_URL", "http://10.0.2.2:8080/api/v1/")}\"")
         buildConfigField("String", "WS_BASE_URL", "\"${keysProperty("WS_BASE_URL", "ws://10.0.2.2:8080/ws")}\"")
@@ -189,9 +188,6 @@ dependencies {
     implementation(libs.maps.compose)
     implementation(libs.maps.compose.utils)
     implementation(libs.play.services.location)
-
-    // Gemini AI
-    implementation(libs.generativeai)
 
     implementation(libs.ktor.client.android)
     implementation(libs.ktor.client.okhttp)

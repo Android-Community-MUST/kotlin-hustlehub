@@ -7,9 +7,8 @@ import retrofit2.http.Body
 import retrofit2.http.POST
 
 interface AppFeedbackApiService {
-    @POST("/api/v1/feedback/app")
+    @POST("feedback/app")
     suspend fun submitFeedback(
         @Body body: CreateAppFeedbackRequestDto,
     ): ApiResponse<AppFeedbackRemoteDto>
 }
-

@@ -201,5 +201,26 @@ abstract class AppDatabase : RoomDatabase() {
                     db.execSQL("ALTER TABLE map_pins ADD COLUMN isPro INTEGER NOT NULL DEFAULT 0")
                 }
             }
+        val MIGRATION_12_13 =
+            object : Migration(12, 13) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        """
+                        CREATE TABLE IF NOT EXISTS `mini_apps` (
+                            `appId` TEXT NOT NULL,
+                            `title` TEXT NOT NULL,
+                            `description` TEXT NOT NULL,
+                            `entryUrl` TEXT NOT NULL,
+                            `iconUrl` TEXT,
+                            `coverPhotoUrl` TEXT,
+                            `category` TEXT NOT NULL,
+                            `status` TEXT NOT NULL,
+                            `createdAt` TEXT NOT NULL,
+                            PRIMARY KEY(`appId`)
+                        )
+                        """.trimIndent(),
+                    )
+                }
+            }
     }
 }

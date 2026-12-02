@@ -52,4 +52,3 @@ data class UpdateFeedbackStatusRequestDto(
     @SerializedName("adminNotes")
     val adminNotes: String? = null,
 )
-

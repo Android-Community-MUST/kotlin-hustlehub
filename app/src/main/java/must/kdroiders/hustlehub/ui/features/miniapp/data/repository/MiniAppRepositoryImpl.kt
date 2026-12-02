@@ -1,5 +1,6 @@
 package must.kdroiders.hustlehub.ui.features.miniapp.data.repository
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -64,6 +65,7 @@ class MiniAppRepositoryImpl
                         miniAppDao.insertMiniApps(entities)
                     }
                 }.onFailure { e ->
+                    if (e is CancellationException) throw e
                     Timber.w(e, "Failed to refresh mini-apps from backend; continuing with cache")
                 }
             }
@@ -73,6 +75,8 @@ class MiniAppRepositoryImpl
                 runCatching {
                     val response = miniAppApiService.getMyMiniApps()
                     response.data ?: emptyList()
+                }.onFailure { e ->
+                    if (e is CancellationException) throw e
                 }
             }
 
@@ -86,6 +90,8 @@ class MiniAppRepositoryImpl
                     val data = response.data ?: throw IllegalStateException(response.message)
                     refreshMiniApps()
                     data
+                }.onFailure { e ->
+                    if (e is CancellationException) throw e
                 }
             }
 
@@ -96,6 +102,10 @@ class MiniAppRepositoryImpl
                     if (!response.success) {
                         throw IllegalStateException(response.message)
                     }
-                }.also { refreshMiniApps() }
+                    refreshMiniApps()
+                    Unit
+                }.onFailure { e ->
+                    if (e is CancellationException) throw e
+                }
             }
     }

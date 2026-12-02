@@ -1,5 +1,6 @@
 package must.kdroiders.hustlehub.ui.features.feedback.data.repository
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import must.kdroiders.hustlehub.ui.features.feedback.data.remote.AppFeedbackApiService
@@ -18,7 +19,8 @@ class AppFeedbackRepositoryImpl
                 runCatching {
                     val response = apiService.submitFeedback(request)
                     response.data ?: throw IllegalStateException(response.message)
+                }.onFailure { e ->
+                    if (e is CancellationException) throw e
                 }
             }
     }
-

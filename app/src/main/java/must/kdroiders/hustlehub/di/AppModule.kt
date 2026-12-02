@@ -10,6 +10,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import must.kdroiders.hustlehub.BuildConfig
 import must.kdroiders.hustlehub.core.auth.AuthManager
 import must.kdroiders.hustlehub.core.security.CryptoManager
 import must.kdroiders.hustlehub.core.security.KeyExchangeHandler
@@ -89,6 +90,9 @@ object AppModule {
         return try {
             FirebaseAuth.getInstance()
         } catch (e: IllegalStateException) {
+            if (!BuildConfig.DEBUG) {
+                throw IllegalStateException("Firebase must be initialized in release builds", e)
+            }
             Timber.w(
                 e,
                 "Firebase not initialized — running without auth",
@@ -106,6 +110,7 @@ object AppModule {
         return if (firebaseAuth != null) {
             AuthRepositoryImpl(firebaseAuth, userRepositoryProvider)
         } else {
+            check(BuildConfig.DEBUG) { "AuthRepository cannot fall back to NoopAuthRepository in release builds" }
             NoopAuthRepository()
         }
     }
@@ -161,8 +166,12 @@ object AppModule {
                 AppDatabase.MIGRATION_9_10,
                 AppDatabase.MIGRATION_10_11,
                 AppDatabase.MIGRATION_11_12,
-            ).fallbackToDestructiveMigration(dropAllTables = true)
-            .build()
+                AppDatabase.MIGRATION_12_13,
+            ).apply {
+                if (BuildConfig.DEBUG) {
+                    fallbackToDestructiveMigration(dropAllTables = true)
+                }
+            }.build()
 
     @Provides
     @Singleton
