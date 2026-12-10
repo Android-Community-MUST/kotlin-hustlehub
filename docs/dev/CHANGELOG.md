@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.5] — 2026-12-02
+
+### Added
+- **Campus Mini-Apps & Developer Hub**:
+  - Local Room cache (`MiniAppLocalEntity`, `MIGRATION_12_13`) and remote sync for approved campus mini-apps.
+  - Mini-app submission, editing, management (`SubmitMiniApp`, `MyMiniApps`), and admin approval/rejection workflow.
+  - Unit tests for `MiniAppRepositoryImpl`, `MyMiniAppsViewModel`, `SubmitMiniAppViewModel`, and `AdminViewModel`.
+- **App Feedback & Rating**:
+  - In-app rating/feedback submission (`AppRatingBottomSheet`, `AppRatingViewModel`, `AppFeedbackRepositoryImpl`) and admin feedback triage tab.
+  - Unit tests for `AppFeedbackRepositoryImpl` and `AppRatingViewModel`.
+
+### Security & Stability
+- Restricted `AuthInterceptor` to attach Firebase ID tokens only to the backend host and gave Coil (`CoilModule`) an unauthenticated `OkHttpClient`.
+- Added explicit Room `MIGRATION_12_13` (`mini_apps` table) and gated `fallbackToDestructiveMigration` + `NoopAuthRepository` fallbacks to `BuildConfig.DEBUG`.
+- Blocked cleartext HTTP in `app/src/main/res/xml/network_security_config.xml` (debug cleartext remains in `src/debug/`).
+- Removed E2EE secret key and raw STOMP payload logging from `ChatWebSocketService`.
+- Removed unused `GEMINI_API_KEY` `BuildConfig` field and `generativeai` dependency from `app/build.gradle.kts`.
+- Fixed `CancellationException` propagation in `AppFeedbackRepositoryImpl` and `MiniAppRepositoryImpl`, normalized relative Retrofit paths, and updated `BlockedUsersScreen` to `androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel`.
+
+---
+
 ## [1.0.4] — 2026-10-20 (Google Play Production Candidate)
 
 ### Added

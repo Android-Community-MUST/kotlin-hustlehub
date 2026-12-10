@@ -16,8 +16,10 @@ import must.kdroiders.hustlehub.ui.features.auth.data.remote.AuthApiService
 import must.kdroiders.hustlehub.ui.features.bookmarks.data.remote.BookmarkApiService
 import must.kdroiders.hustlehub.ui.features.chat.data.remote.ConversationApiService
 import must.kdroiders.hustlehub.ui.features.chat.data.remote.KeyExchangeApiService
+import must.kdroiders.hustlehub.ui.features.feedback.data.remote.AppFeedbackApiService
 import must.kdroiders.hustlehub.ui.features.home.data.remote.DiscoveryApiService
 import must.kdroiders.hustlehub.ui.features.media.data.remote.MediaApiService
+import must.kdroiders.hustlehub.ui.features.miniapp.data.remote.MiniAppApiService
 import must.kdroiders.hustlehub.ui.features.monetization.data.remote.PaymentApiService
 import must.kdroiders.hustlehub.ui.features.notification.data.remote.NotificationApiService
 import must.kdroiders.hustlehub.ui.features.privacy.data.remote.PrivacyApiService
@@ -76,25 +78,24 @@ object NetworkModule {
             val baseHost = runCatching { java.net.URI(BuildConfig.BASE_URL).host }.getOrNull()
             val pinnerBuilder = CertificatePinner.Builder()
 
-            // Google Trust Services (GTS) Root & Intermediate CA chain for Cloud Run & custom domains
-            val gtsPins = arrayOf(
-                // GTS Root CAs (Permanent Google Root Authorities)
+            // Root CA pins: Let's Encrypt (AWS Lightsail / Caddy) + Google Trust Services (Cloud Run)
+            val trustedRootPins = arrayOf(
+                // Let's Encrypt / ISRG Root CAs (AWS Lightsail + Caddy)
+                "sha256/C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=", // ISRG Root X1 (valid until 2035)
+                "sha256/diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI=", // ISRG Root X2 (valid until 2032)
+                "sha256/sCkq5UWXjg+7mKu9lMhhYF5bGLsy7VI/UNW3tccdR7w=", // ISRG Root YE (valid until 2032)
+                // GTS Root CAs (Google Trust Services fallback)
                 "sha256/hxqRlPTu1bMS/0DITB1SSu0vd4u/8l8TjPgfaAp63Gc=", // GTS Root R1
                 "sha256/Vfd95BwDeSQo+NUYxVEEecvvnnJtDeM8SOr0g8jfZ28=", // GTS Root R2
                 "sha256/QXnt2YHvdHR3tJYmQIr0Paosp6t/YM2SqRGH0CTRem8=", // GTS Root R3
-                "sha256/mEfIZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c=", // GTS Root R4 (active Cloud Run root)
-                "sha256/K87oWBWM9UZfyddvDfoxL+8IpNyoUB2ptGtn0fv6G2Q=", // GlobalSign Root CA (GTS cross-signer)
-                // Active Intermediates & Leaf
-                "sha256/vh78KSg1Ry4NaqGDV10w/cTb9VH3BQUZoCWNa93W/EY=", // GTS Intermediate WE2
-                "sha256/9voVCSg/xBZgKjiuM901dNEPYEcqSJm381lxRK7hIDc=", // *.a.run.app Leaf
-                "sha256/YPtHaftLw6/0vnc2BnNKGF54xiCA28WFcccjkA4ypCM=", // GTS WR2 Intermediate
-                "sha256/8jVhONRfoLxp9xEO7Gc/HdRfHqtEqkqd44YdfeZq5Wo=", // GTS Leaf
+                "sha256/mEfIZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c=", // GTS Root R4
+                "sha256/K87oWBWM9UZfyddvDfoxL+8IpNyoUB2ptGtn0fv6G2Q=", // GlobalSign Root CA
             )
 
-            pinnerBuilder.add("api.hustlehub.app", *gtsPins)
+            pinnerBuilder.add("api.hustlehub.app", *trustedRootPins)
 
             if (!baseHost.isNullOrEmpty() && baseHost != "api.hustlehub.app") {
-                pinnerBuilder.add(baseHost, *gtsPins)
+                pinnerBuilder.add(baseHost, *trustedRootPins)
             }
 
             builder.certificatePinner(pinnerBuilder.build())
@@ -189,4 +190,12 @@ object NetworkModule {
     fun provideBookmarkApiService(retrofit: Retrofit): BookmarkApiService {
         return retrofit.create(BookmarkApiService::class.java)
     }
+
+    @Provides
+    @Singleton
+    fun provideMiniAppApiService(retrofit: Retrofit): MiniAppApiService = retrofit.create(MiniAppApiService::class.java)
+
+    @Provides
+    @Singleton
+    fun provideAppFeedbackApiService(retrofit: Retrofit): AppFeedbackApiService = retrofit.create(AppFeedbackApiService::class.java)
 }

@@ -1,6 +1,5 @@
 package must.kdroiders.hustlehub.ui.features.home.presentation.view
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -91,6 +89,7 @@ fun HomeScreen(
     onNavigateToAiSearch: () -> Unit = {},
     onNavigateToNotifications: () -> Unit = {},
     onNavigateToCreateService: () -> Unit = {},
+    onNavigateToMiniAppsHub: () -> Unit = {},
 ) {
     val state by homeViewModel.uiState.collectAsState()
     val gridState = rememberLazyGridState()
@@ -176,9 +175,9 @@ fun HomeScreen(
 
                     item(key = "topbar", span = { GridItemSpan(maxLineSpan) }) {
                         HomeTopBar(
-                            initials = state.providerInitials,
                             notificationCount = state.notificationCount,
                             onNotificationClick = onNavigateToNotifications,
+                            onMiniAppsClick = onNavigateToMiniAppsHub,
                         )
                     }
 

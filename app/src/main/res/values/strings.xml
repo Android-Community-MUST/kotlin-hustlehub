@@ -369,6 +369,8 @@
     <string name="chat_status_last_seen_format">Last seen %1$s</string>
     <string name="chat_mark_as_complete">Mark as Complete</string>
     <string name="chat_service_finished_prompt">Service finished? Mark as complete</string>
+    <string name="chat_mark_complete_confirm_title">Mark Service Complete?</string>
+    <string name="chat_mark_complete_confirm_body">Confirm that you have completed this service. The customer will be notified and unlocked to leave a verified review.</string>
     <string name="chat_report_user">Report User</string>
     <string name="chat_block_user">Block User</string>
     <string name="chat_block_user_title_format">Block %1$s?</string>
@@ -667,8 +669,11 @@
     <string name="review_success_subtitle">Thank you for sharing your feedback</string>
     <string name="reviews_count_format">%1$d reviews</string>
     <string name="service_review_chat_first_btn">Message to Review</string>
+    <string name="service_review_not_completed_btn">Complete in Chat</string>
     <string name="review_ineligible_no_interaction_title">Message the Provider First</string>
     <string name="review_ineligible_no_interaction_desc">To keep HustleHub feedback trustworthy and verified, you need to chat or interact with the provider before writing a review.</string>
+    <string name="review_ineligible_not_completed_title">Service Not Yet Completed</string>
+    <string name="review_ineligible_not_completed_desc">Once the provider marks this service as complete in your chat, you will be unlocked to leave a verified review.</string>
     <string name="review_ineligible_own_service_title">Cannot Review Own Service</string>
     <string name="review_ineligible_own_service_desc">You are the provider of this service and cannot review it.</string>
     <string name="action_message_provider">Message Provider</string>
@@ -870,4 +875,17 @@
     <string name="pro_banner_active_desc">Your services enjoy top priority ranking and a verified provider badge on campus.</string>
     <string name="pro_banner_manage_btn">Manage Subscription</string>
     <string name="pro_banner_dismiss_cd">Dismiss Pro banner</string>
+
+    <string name="home_miniapps_pill_label">Apps</string>
+    <string name="cd_open_miniapps_hub">Open Campus Mini-Apps</string>
+    <string name="miniapps_hub_title">Campus Mini-Apps</string>
+    <string name="miniapps_search_placeholder">Search campus mini-apps…</string>
+    <string name="miniapps_empty_search">No campus mini-apps match your search.</string>
+    <string name="miniapps_dev_card_title">Student Developer?</string>
+    <string name="miniapps_dev_card_desc">Publish your web tool inside HustleHub and reach students across campus.</string>
+    <string name="miniapps_my_apps_btn">My Apps</string>
+    <string name="miniapps_submit_btn">Submit</string>
+
+    <string name="app_update_ready_message">A new HustleHub update is ready.</string>
+    <string name="app_update_restart_action">Restart</string>
 </resources>

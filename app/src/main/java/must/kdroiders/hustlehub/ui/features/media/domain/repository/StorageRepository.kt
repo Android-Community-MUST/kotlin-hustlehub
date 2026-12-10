@@ -15,5 +15,10 @@ interface StorageRepository {
         imageBytes: ByteArray,
     ): Flow<UploadResult>
 
+    fun uploadMiniAppImage(
+        miniAppId: String,
+        imageBytes: ByteArray,
+    ): Flow<UploadResult>
+
     fun enqueueResumableUpload(filePath: String): java.util.UUID
 }

@@ -15,7 +15,6 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
 
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -45,11 +44,6 @@
             android:name="com.google.android.geo.API_KEY"
             android:value="@string/google_maps_key"/>
 
-        <!-- Disable Firebase Performance on debug to prevent TransportManager crash -->
-        <meta-data
-            android:name="firebase_performance_collection_enabled"
-            android:value="false" />
-
         <uses-library
             android:name="com.google.android.maps"
             android:required="false" />
@@ -75,6 +69,9 @@
 
             <intent-filter>
                 <action android:name="must.kdroiders.hustlehub.CHAT_CLICK" />
+                <action android:name="must.kdroiders.hustlehub.SERVICE_COMPLETED_CLICK" />
+                <action android:name="must.kdroiders.hustlehub.REVIEW_CLICK" />
+                <action android:name="must.kdroiders.hustlehub.INQUIRY_CLICK" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 

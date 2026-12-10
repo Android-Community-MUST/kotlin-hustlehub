@@ -210,12 +210,12 @@ class MessageRepositoryTest {
 
             coEvery { messageDao.getUnsyncedMessages() } returns listOf(pendingEntity)
             coEvery { chatWebSocketService.connect() } returns Unit
-            coEvery { chatWebSocketService.sendMessage(any()) } returns Unit
+            coEvery { chatWebSocketService.sendMessage(any(), any()) } returns Unit
 
             val result = repository.resendUnsyncedMessages()
 
             assertTrue(result.isSuccess)
-            coVerify(exactly = 1) { chatWebSocketService.sendMessage(any()) }
+            coVerify(exactly = 1) { chatWebSocketService.sendMessage(any(), any()) }
             // Message stays pending in Room until the server ACK arrives on the WebSocket topic.
             coVerify(exactly = 0) {
                 messageDao.upsert(match { it.id == "temp_123" && it.isSynced })

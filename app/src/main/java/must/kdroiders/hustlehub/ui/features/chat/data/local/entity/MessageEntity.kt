@@ -2,6 +2,8 @@ package must.kdroiders.hustlehub.ui.features.chat.data.local.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import com.google.gson.Gson
+import com.google.gson.JsonObject
 import must.kdroiders.hustlehub.core.security.Base64Util
 import must.kdroiders.hustlehub.core.security.CryptoManager
 import must.kdroiders.hustlehub.core.security.EncryptedPayload
@@ -66,7 +68,8 @@ fun MessageEntity.toDecryptedDomain(
     val tagStr = this.authTag
 
     if (!this.isEncrypted) {
-        return rawDomain
+        val decryptedMeta = decryptMetadataIfNeeded(rawDomain.metadata, this.conversationId, null, keyExchangeHandler, cryptoManager)
+        return if (decryptedMeta != rawDomain.metadata) rawDomain.copy(metadata = decryptedMeta) else rawDomain
     }
 
     if (cipherText.isNullOrBlank() || cipherText == "[Encrypted message]") {
@@ -184,7 +187,49 @@ fun MessageEntity.toDecryptedDomain(
         cleanContent != cipherText,
     )
 
-    return rawDomain.copy(content = cleanContent)
+    val decryptedMeta = decryptMetadataIfNeeded(rawDomain.metadata, this.conversationId, workingKey, keyExchangeHandler, cryptoManager)
+    return rawDomain.copy(content = cleanContent, metadata = decryptedMeta)
+}
+
+private val metadataGson = Gson()
+
+private fun decryptMetadataIfNeeded(
+    metadata: String?,
+    conversationId: String,
+    preferredKey: SecretKey?,
+    keyExchangeHandler: KeyExchangeHandler,
+    cryptoManager: CryptoManager,
+): String? {
+    if (metadata.isNullOrBlank() || !metadata.contains("\"encMeta\"")) return metadata
+    val outer = runCatching { metadataGson.fromJson(metadata, JsonObject::class.java) }.getOrNull() ?: return metadata
+    val encMeta = outer.get("encMeta")?.asString ?: return metadata
+    val encMetaIv = outer.get("encMetaIv")?.asString ?: return metadata
+    val encMetaTag = outer.get("encMetaTag")?.asString ?: return metadata
+
+    val keysToTry = buildList {
+        if (preferredKey != null) add(preferredKey)
+        keyExchangeHandler.getCandidateSecrets(conversationId).forEach { add(it) }
+        keyExchangeHandler.getCachedSecret(conversationId)?.let { add(it) }
+    }
+
+    for (key in keysToTry) {
+        val decryptedJson = runCatching {
+            cryptoManager.decrypt(
+                EncryptedPayload(ciphertext = encMeta, iv = encMetaIv, authTag = encMetaTag),
+                key,
+            )
+        }.getOrNull()
+        if (!decryptedJson.isNullOrBlank()) {
+            val merged = runCatching { metadataGson.fromJson(decryptedJson, JsonObject::class.java) }.getOrNull() ?: continue
+            if (outer.has("localId") && !merged.has("localId")) {
+                merged.add("localId", outer.get("localId"))
+            }
+            return metadataGson.toJson(merged)
+        }
+    }
+
+    Timber.tag("CHAT_DECRYPT").w("[CHAT_DECRYPT] Failed to decrypt encMeta for convId=%s", conversationId)
+    return metadata
 }
 
 fun Message.toEntity(

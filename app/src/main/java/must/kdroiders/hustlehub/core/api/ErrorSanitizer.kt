@@ -46,6 +46,8 @@ object ErrorSanitizer {
     fun isSensitiveOrTechnical(msg: String): Boolean {
         val lower = msg.lowercase()
         return lower.contains("run.app") ||
+            lower.contains("duckdns.org") ||
+            lower.contains("amazonaws.com") ||
             lower.contains("http://") ||
             lower.contains("https://") ||
             lower.contains("pinning") ||

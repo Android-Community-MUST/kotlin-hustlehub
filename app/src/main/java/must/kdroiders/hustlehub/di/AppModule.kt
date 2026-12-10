@@ -10,12 +10,16 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import must.kdroiders.hustlehub.BuildConfig
 import must.kdroiders.hustlehub.core.auth.AuthManager
 import must.kdroiders.hustlehub.core.security.CryptoManager
 import must.kdroiders.hustlehub.core.security.KeyExchangeHandler
 import must.kdroiders.hustlehub.data.local.AppDatabase
 import must.kdroiders.hustlehub.datastore.UserPreferences
 import must.kdroiders.hustlehub.datastore.dataStore
+import must.kdroiders.hustlehub.ui.features.admin.data.remote.AdminApiService
+import must.kdroiders.hustlehub.ui.features.admin.data.repository.AdminRepositoryImpl
+import must.kdroiders.hustlehub.ui.features.admin.domain.repository.AdminRepository
 import must.kdroiders.hustlehub.ui.features.analytics.data.remote.AnalyticsApiService
 import must.kdroiders.hustlehub.ui.features.analytics.data.repository.AnalyticsRepository
 import must.kdroiders.hustlehub.ui.features.analytics.data.repository.AnalyticsRepositoryImpl
@@ -33,6 +37,9 @@ import must.kdroiders.hustlehub.ui.features.chat.data.remote.ChatWebSocketServic
 import must.kdroiders.hustlehub.ui.features.chat.data.remote.ConversationApiService
 import must.kdroiders.hustlehub.ui.features.chat.data.repository.ChatRepositoryImpl
 import must.kdroiders.hustlehub.ui.features.chat.domain.repository.ChatRepository
+import must.kdroiders.hustlehub.ui.features.feedback.data.remote.AppFeedbackApiService
+import must.kdroiders.hustlehub.ui.features.feedback.data.repository.AppFeedbackRepositoryImpl
+import must.kdroiders.hustlehub.ui.features.feedback.domain.repository.AppFeedbackRepository
 import must.kdroiders.hustlehub.ui.features.home.data.remote.DiscoveryApiService
 import must.kdroiders.hustlehub.ui.features.home.data.repository.AiSearchRepositoryImpl
 import must.kdroiders.hustlehub.ui.features.home.domain.repository.AiSearchRepository
@@ -42,6 +49,10 @@ import must.kdroiders.hustlehub.ui.features.map.domain.repository.MapRepository
 import must.kdroiders.hustlehub.ui.features.media.data.remote.MediaApiService
 import must.kdroiders.hustlehub.ui.features.media.data.repository.StorageRepositoryImpl
 import must.kdroiders.hustlehub.ui.features.media.domain.repository.StorageRepository
+import must.kdroiders.hustlehub.ui.features.miniapp.data.local.dao.MiniAppDao
+import must.kdroiders.hustlehub.ui.features.miniapp.data.remote.MiniAppApiService
+import must.kdroiders.hustlehub.ui.features.miniapp.data.repository.MiniAppRepositoryImpl
+import must.kdroiders.hustlehub.ui.features.miniapp.domain.repository.MiniAppRepository
 import must.kdroiders.hustlehub.ui.features.monetization.data.remote.PaymentApiService
 import must.kdroiders.hustlehub.ui.features.monetization.data.repository.PaymentRepositoryImpl
 import must.kdroiders.hustlehub.ui.features.monetization.domain.repository.PaymentRepository
@@ -79,6 +90,9 @@ object AppModule {
         return try {
             FirebaseAuth.getInstance()
         } catch (e: IllegalStateException) {
+            if (!BuildConfig.DEBUG) {
+                throw IllegalStateException("Firebase must be initialized in release builds", e)
+            }
             Timber.w(
                 e,
                 "Firebase not initialized — running without auth",
@@ -96,6 +110,7 @@ object AppModule {
         return if (firebaseAuth != null) {
             AuthRepositoryImpl(firebaseAuth, userRepositoryProvider)
         } else {
+            check(BuildConfig.DEBUG) { "AuthRepository cannot fall back to NoopAuthRepository in release builds" }
             NoopAuthRepository()
         }
     }
@@ -151,8 +166,12 @@ object AppModule {
                 AppDatabase.MIGRATION_9_10,
                 AppDatabase.MIGRATION_10_11,
                 AppDatabase.MIGRATION_11_12,
-            ).fallbackToDestructiveMigration(dropAllTables = true)
-            .build()
+                AppDatabase.MIGRATION_12_13,
+            ).apply {
+                if (BuildConfig.DEBUG) {
+                    fallbackToDestructiveMigration(dropAllTables = true)
+                }
+            }.build()
 
     @Provides
     @Singleton
@@ -279,9 +298,24 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideAdminRepository(adminApiService: must.kdroiders.hustlehub.ui.features.admin.data.remote.AdminApiService): must.kdroiders.hustlehub.ui.features.admin.domain.repository.AdminRepository =
-        must.kdroiders.hustlehub.ui.features.admin.data.repository
-            .AdminRepositoryImpl(adminApiService)
+    fun provideAdminRepository(adminApiService: AdminApiService): AdminRepository = AdminRepositoryImpl(adminApiService)
+
+    @Provides
+    @Singleton
+    fun provideMiniAppDao(db: AppDatabase): MiniAppDao = db.miniAppDao()
+
+    @Provides
+    @Singleton
+    fun provideMiniAppRepository(
+        miniAppDao: MiniAppDao,
+        miniAppApiService: MiniAppApiService,
+    ): MiniAppRepository = MiniAppRepositoryImpl(miniAppDao, miniAppApiService)
+
+    @Provides
+    @Singleton
+    fun provideAppFeedbackRepository(
+        appFeedbackApiService: AppFeedbackApiService,
+    ): AppFeedbackRepository = AppFeedbackRepositoryImpl(appFeedbackApiService)
 }
 
 private class NoopAuthRepository : AuthRepository {

@@ -1,167 +1,143 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) and other AI assistants when working with code in this repository. Detailed rules, coding standards, and project instructions are maintained in [.agents/rules.md](.agents/rules.md).
-
-
----
+Guidance for Claude Code and other AI assistants working in this repository.
+Scoped rules live in `.claude/rules/` (`compose.md`, `security.md`, `testing.md`,
+`data-and-realtime.md`). This file and those rules are the single source of truth.
+`.agents/rules.md` only points here; do not duplicate rules there.
 
 ## Project
 
-**HustleHub** — native Android campus peer-to-peer service marketplace for Meru University of Science & Technology (MUST). Only `@must.ac.ke` emails are permitted.
+**HustleHub**: native Android campus peer-to-peer service marketplace for Meru University of
+Science & Technology (MUST). Only `@must.ac.ke` and `@students.must.ac.ke` emails are permitted.
+That check in the app is UX only; the backend is the enforcement point.
 
----
-
-## Build & Development Commands
+## Commands
 
 ```bash
-# Build and install debug APK on connected device/emulator
-./gradlew installDebug
-
-# Assemble without installing
-./gradlew assembleDebug
-
-# Unit tests
-./gradlew test
-
-# Single test class
-./gradlew test --tests "must.kdroiders.hustlehub.ui.auth.SignUpViewModelTest"
-
-# Instrumented tests (requires running emulator + backend on localhost:8080)
-./gradlew connectedAndroidTest
-
-# Lint — ktlint (style) + detekt (static analysis)
-./gradlew ktlintCheck detekt
-
-# Auto-fix ktlint formatting
-./gradlew ktlintFormat
+./gradlew installDebug                 # build + install debug APK
+./gradlew assembleDebug                # assemble only
+./gradlew test                         # unit tests
+./gradlew test --tests "must.kdroiders.hustlehub.ui.features.auth.SignUpViewModelTest"   # one class
+./gradlew connectedAndroidTest         # needs emulator + backend on localhost:8080
+./gradlew ktlintCheck detekt           # lint
+./gradlew ktlintFormat                 # auto-fix style
+./gradlew qualityCheck                 # ktlintFormat + ktlintCheck + detekt + Android lint
 ```
 
-**Required before first build:**
-```bash
-cp keys.properties.template keys.properties
-# Edit keys.properties with real values:
-# MAPS_API_KEY, GEMINI_API_KEY, GOOGLE_WEB_CLIENT_ID
-# Place google-services.json in app/
-```
+First build: `cp keys.properties.template keys.properties`, fill in real values, and place
+`google-services.json` in `app/`. Never read, print, or commit those files.
 
-The Spring Boot backend must be running locally (`./gradlew bootRun` in the backend repo) for the app to function. The emulator reaches it at `http://10.0.2.2:8080/api/v1/`.
-
----
+The Spring Boot backend must be running (`./gradlew bootRun` in the backend repo). The emulator
+reaches it at `http://10.0.2.2:8080/api/v1/`.
 
 ## Architecture
 
-### Layers
-
-**Clean Architecture + MVVM**, feature-sliced:
+Clean Architecture + MVVM, feature-sliced.
 
 ```
-Composable Screen  →  ViewModel  →  UseCase  →  Repository interface
-                                                       ↓
-                                            RepositoryImpl
-                                            ├── Retrofit (remote)
-                                            └── Room DAO (cache)
+Composable Screen → ViewModel → UseCase → Repository interface
+                                               ↓
+                                        RepositoryImpl
+                                        ├── Retrofit (remote)
+                                        └── Room DAO (cache; single source of truth)
 ```
 
-- **Screens** are `@Composable` functions — zero business logic.
-- **ViewModels** expose `StateFlow<UiState<T>>`; one-time events via `Channel<UiEvent>`.
-- **Use cases** are single-`invoke` classes returning `Flow<Result<T>>` or `suspend fun: Result<T>`.
-- **Repositories** coordinate remote + local; Room is the single source of truth.
-- No `LiveData` anywhere — `StateFlow`/`Flow` only.
+- Screens are `@Composable` functions with zero business logic.
+- ViewModels expose `StateFlow` of a feature `*UiState` data class or sealed state interface;
+  one-time events go through `Channel<*Event>`. Every screen handles loading, empty/content,
+  and error states.
+- Use cases are single-`invoke` classes. Skip the use case when it only forwards to a
+  repository; add one when there is business logic or more than one repository.
+- Repositories unwrap `ApiResponse<T>` and return `kotlin.Result<T>` (or a feature sealed
+  outcome like `UploadResult`). Always rethrow `CancellationException`; a bare `runCatching`
+  swallows it.
+- DTOs and Room entities never leave the data layer. Map to domain models at the repository.
+- No `LiveData`. `StateFlow`/`Flow` only.
+- Inject dispatchers; never hardcode `Dispatchers.IO` in classes under test. No `GlobalScope`.
 
-### Standard patterns
+### Package layout
 
-```kotlin
-sealed interface UiState<out T> {
-    data object Loading : UiState<Nothing>
-    data class Success<T>(val data: T) : UiState<T>
-    data class Error(val message: String) : UiState<Nothing>
-}
-
-sealed class Result<out T> {
-    data class Success<T>(val data: T) : Result<T>()
-    data class Error(val message: String, val cause: Throwable? = null) : Result<Nothing>()
-}
-```
-
-Every screen must handle all three `UiState` branches.
-
-### Package layout (current)
-
-```
-must.kdroiders.hustlehub/
-├── activities/          # MainActivity — hosts HustleHubNav & deep link handling
-├── appHilt/             # HustleHubApp (@HiltAndroidApp)
-├── core/                # Cross-cutting: api, auth, cache, crypto, deeplink, realtime, telemetry, worker
-├── data/local/          # Room database, DAOs, and entities (offline cache)
-├── datastore/           # UserPreferences (DataStore)
-├── di/                  # Hilt modules (AppModule, NetworkModule, CoilModule, etc.)
-├── navigation/          # Navigation 3 — NavKeys + NavGraph + MainScaffold
-├── onboarding/          # OnboardingScreen + OnboardingViewModel
-├── sharedComposables/   # Design-system components (HustleButton, HustleCard, …)
-├── splash/              # SplashScreen + SplashViewModel (auth gate)
-├── ui/
-│   └── features/        # Feature slices: admin, analytics, auth, bookmarks, chat, help, home, map, media, monetization, notification, privacy, profile, profilesetup, report, service, settings
-│       └── <feature>/   # Clean Architecture sub-split: data/, domain/, presentation/
-└── util/                # ImageUtils
-```
-
-Every feature follows Clean Architecture with a full `data/domain/presentation` sub-split under `ui/features/<feature>/`.
-
----
+- New features go in `ui/features/<name>/{data,domain,presentation}`.
+- `onboarding/`, `splash/`, and `appHilt/` are legacy placements or naming; do not copy their
+  style for new code. `sharedComposables/` holds existing shared UI components (see
+  `.claude/rules/compose.md`).
+- `core/` is for cross-cutting concerns only (api, auth, cache, crypto, deeplink, realtime,
+  telemetry, worker). Feature logic does not go there.
 
 ## Navigation
 
-Uses **Navigation 3** (`androidx.navigation3`) exclusively — no legacy `NavController`.
+Navigation 3 (`androidx.navigation3`) only. No legacy `NavController`.
 
-- All routes are `@Serializable` `NavKey` objects defined in `navigation/HustleNavKeys.kt` — add every new destination there.
-- Root backstack starts at `Splash`; `SplashViewModel` gates auth and routes to `Onboarding`, `Login`, `ProfileSetup`, or `MainShell`.
-- `MainShell` hosts a nested `NavDisplay` for the five bottom-tab destinations (`BottomHome`, `BottomMap`, `BottomChat`, `BottomBookmarks`, `BottomProfile`).
-- Never pass complex objects as NavKey arguments — pass IDs only, load data in the destination ViewModel.
-
----
+- Every route is a `@Serializable` `NavKey` in `navigation/HustleNavKeys.kt`. Add new
+  destinations there.
+- Pass IDs only as NavKey arguments, never complex objects. Load data in the destination
+  ViewModel.
+- Root backstack starts at `Splash`; `SplashViewModel` gates auth. `MainShell` hosts a nested
+  `NavDisplay` for the five bottom tabs.
 
 ## Dependency Injection (Hilt)
 
-- Every ViewModel: `@HiltViewModel` + `@Inject constructor(…)`.
-- Firebase dependencies (`FirebaseAuth`, `FirebaseFirestore`, `FirebaseStorage`) are provided as **nullable**; the app has `Noop*` fallbacks so it runs without Firebase (useful in CI / tests).
-- Inject at ViewModel level only — never directly into Composables.
-- **IMPORTANT**: When getting a ViewModel in a Composable, DO NOT use `import androidx.hilt.navigation.compose.hiltViewModel`. Instead, use `import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel`.
+- Every ViewModel: `@HiltViewModel` + `@Inject constructor(...)`. Inject at ViewModel level
+  only, never into Composables.
+- **IMPORTANT**: import `androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel`, NOT
+  `androidx.hilt.navigation.compose.hiltViewModel`.
+- Firebase dependencies are provided as nullable with `Noop*` fallbacks. Noops are for debug
+  and tests only; release builds must fail closed (see security rules).
 
----
+## Authentication and data
 
-## Authentication
+- Firebase Auth (email/password + Google Sign-In) is for identity only.
+- All application data and media go through the Spring Boot REST API (`/api/v1/`).
+  Firestore, Realtime Database, and Supabase are not used for app data.
+- Uploads: multipart POST to `/api/v1/media/upload` (and `/api/v1/media/upload/voice` for
+  voice notes).
+- The backend verifies the Firebase ID token and enforces the `@must.ac.ke` /
+  `@students.must.ac.ke` domains, `email_verified`, roles, and ownership on every request.
+  Client-side checks are UX only.
+- On `401`, refresh the token once (`getIdToken(true)`) and retry once, then sign out.
+  Never loop.
+- On logout, clear Room, DataStore, and caches, and unregister the FCM token.
+- uid, name, and role in DataStore are UI hints only; they never grant access.
 
-- Firebase Auth (email/password + Google Sign-In) for identity only.
-- After sign-in, Firebase ID token is attached to every API request via `AuthInterceptor` (`Authorization: Bearer <token>`).
-- **All application data and media files** go through the Spring Boot backend REST API (`/api/v1/`) — Firebase Firestore, Realtime Database, and Supabase are **not** used for app data.
-- Media upload is handled via multipart POST requests to the Spring Boot backend (`/api/v1/media/upload`), which handles storage via Firebase Storage bucket.
+## Simplicity (DRY vs KISS: KISS wins ties)
 
----
+- Extract on the third repetition, not the second. Duplication is cheaper than the wrong
+  abstraction.
+- No interface with a single implementation unless it is a repository boundary or needed
+  for a test fake.
+- No new abstraction, dependency, or module for hypothetical future needs.
+- Smallest change that solves the task. No unrelated refactors or reformatting.
 
-## UI & Design
+## Code quality
 
-- **Material 3 Expressive** (`material3 = "1.5.0-alpha15"`) — use `@OptIn(ExperimentalMaterial3ExpressiveApi::class)` where needed.
-- All colors via `MaterialTheme.colorScheme`, typography via `MaterialTheme.typography`, shapes via `MaterialTheme.shapes` — no hardcoded hex values in Composables.
-- Shared reusable composables live in `sharedComposables/`.
-- Support both light and dark mode.
-- Composables should stay under ~150 lines; split if larger.
+- ktlint enforces style (`ignoreFailures = false`, so violations fail the build); detekt
+  (`detekt.yml`) enforces structure (LongMethod 60 lines, LargeClass 600 lines) with
+  `ignoreFailures = true`. Read the output of both and leave no new violations in files you
+  touch.
+- Do not edit `detekt.yml` or suppress rules to make warnings disappear without asking.
+- Timber for all logging, never `Log.*`. No logging in release builds.
+- All user-facing strings in `strings.xml`.
+- Named constants for magic strings and numbers (`companion object` or top-level `object`).
+  Layout dp values come from theme/spacing tokens and are exempt.
+- Prefer self-documenting code. Comment only the *why* of non-obvious business rules, using
+  a short one-line KDoc.
 
----
+## Workflow
 
-## Code Quality
+- Plan first for changes touching more than 2-3 files; wait for approval on architectural
+  changes.
+- Ask before adding or upgrading a dependency, including bumping to "latest" or an alpha.
+  Versions live in `libs.versions.toml`.
+- Every behavior change ships with tests (see `.claude/rules/testing.md`).
+- Run `./gradlew ktlintCheck detekt test` before declaring a task done.
+- When making an architectural or technical decision, state the reasoning and trade-off in
+  one or two sentences.
+- Flag every security-relevant location you touch or notice, even if it is out of scope for
+  the task (see `.claude/rules/security.md`).
 
-- **ktlint** enforces style; **detekt** (`detekt.yml`) enforces structure (LongMethod ≤ 60 lines, LargeClass ≤ 600 lines). Both are configured with `ignoreFailures = true` so they report but don't fail the build during development.
-- Use `Timber` for all logging — never `Log.*` directly. Log at `DEBUG` only for network calls; never log in release.
-- All user-facing strings must be in `strings.xml`.
-- Named constants only — no magic strings or numbers. Use `companion object` or top-level `object`.
-- **Clean Code & Commenting** — prefer self-documenting code (Kotlin types, naming, annotations). Avoid redundant comments that restate what the code does. Use short 1-line KDoc (`/** … */`) only to document the *why* behind non-obvious business rules (e.g. `participant1 < participant2`) or complex JSON metadata schemas.
+## Git
 
----
-
-## Git Conventions
-
-- **Branches**: `main` → `dev` → `feature/<name>`  
-- **All PRs target `dev`**, never `main` directly.
-- **Conventional Commits**: `feat(auth):`, `fix(chat):`, `refactor(core):`, `test(discovery):`, `docs:`, `chore:`
-- **PR naming**: `[FEATURE] Add AI search screen` / `[FIX] Chat scroll position bug`
-- Run `./gradlew ktlintCheck detekt test` before opening a PR.
+- Branches: `main` → `dev` → `feature/<name>`. All PRs target `dev`, never `main`.
+- Conventional Commits: `feat(auth):`, `fix(chat):`, `refactor(core):`, `test(discovery):`,
+  `docs:`, `chore:`.
+- PR titles: `[FEATURE] Add AI search screen` / `[FIX] Chat scroll position bug`.
