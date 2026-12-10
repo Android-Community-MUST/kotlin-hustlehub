@@ -217,4 +217,7 @@ data class MiniApp(
 data class SubmitMiniApp(val editAppId: String? = null) : NavKey
 
 @Serializable
+data object MiniAppsHub : NavKey
+
+@Serializable
 data object MyMiniApps : NavKey

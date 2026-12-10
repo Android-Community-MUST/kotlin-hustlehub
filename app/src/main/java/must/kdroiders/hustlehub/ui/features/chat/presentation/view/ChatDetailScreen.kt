@@ -195,6 +195,7 @@ fun ChatDetailScreen(
     // Save-to-gallery bottom sheet
     var imageToSave by remember { mutableStateOf<String?>(null) }
     var messageToReport by remember { mutableStateOf<Message?>(null) }
+    var showCompleteConfirmDialog by remember { mutableStateOf(false) }
 
     val voiceRecorder = remember { VoiceRecorder(context) }
 
@@ -697,7 +698,7 @@ fun ChatDetailScreen(
                     }
 
                     if (!state.isSearchActive && state.isCurrentUserProvider && !state.isServiceCompleted) {
-                        IconButton(onClick = { chatDetailViewModel.markServiceCompleted() }) {
+                        IconButton(onClick = { showCompleteConfirmDialog = true }) {
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = stringResource(R.string.chat_mark_as_complete),
@@ -800,7 +801,7 @@ fun ChatDetailScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f))
-                        .clickable(role = Role.Button) { chatDetailViewModel.markServiceCompleted() }
+                        .clickable(role = Role.Button) { showCompleteConfirmDialog = true }
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -829,8 +830,32 @@ fun ChatDetailScreen(
                 }
             }
 
+            if (showCompleteConfirmDialog) {
+                AlertDialog(
+                    onDismissRequest = { showCompleteConfirmDialog = false },
+                    title = { Text(stringResource(R.string.chat_mark_complete_confirm_title)) },
+                    text = { Text(stringResource(R.string.chat_mark_complete_confirm_body)) },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                showCompleteConfirmDialog = false
+                                chatDetailViewModel.markServiceCompleted()
+                            },
+                        ) {
+                            Text(stringResource(R.string.chat_mark_as_complete))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showCompleteConfirmDialog = false }) {
+                            Text(stringResource(R.string.action_cancel))
+                        }
+                    },
+                )
+            }
+
             // Service completion review prompt card for customer
-            val activeServiceId = serviceId
+            val activeServiceId = state.resolvedServiceId ?: serviceId
+            val activeServiceTitle = state.resolvedServiceTitle ?: serviceTitle
             val activeProviderId = state.otherUserId
             if (!state.isCurrentUserProvider &&
                 state.isServiceCompleted &&
@@ -840,7 +865,7 @@ fun ChatDetailScreen(
             ) {
                 ServiceCompletionCard(
                     providerName = state.otherUserName,
-                    serviceTitle = serviceTitle,
+                    serviceTitle = activeServiceTitle,
                     onWriteReviewClick = { onNavigateToWriteReview(activeServiceId, activeProviderId) },
                     modifier = Modifier.padding(16.dp),
                 )

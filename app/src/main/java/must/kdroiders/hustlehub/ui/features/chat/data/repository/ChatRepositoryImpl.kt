@@ -715,8 +715,9 @@ class ChatRepositoryImpl
                             mediaUrl = entity.mediaUrl,
                             metadata = entity.metadata,
                         )
+                        val cachedConv = conversationDao.getById(entity.conversationId)
                         runCatching {
-                            chatWebSocketService.sendMessage(request)
+                            chatWebSocketService.sendMessage(request, cachedConv?.otherUserId)
                             inFlightIds.add(entity.id)
                         }.onFailure { e ->
                             Timber.tag("CHAT_SEND").e(e, "[CHAT_RESEND_FAILED] Failed to sync pending message %s on attempt #%d", entity.id, resendAttempt)

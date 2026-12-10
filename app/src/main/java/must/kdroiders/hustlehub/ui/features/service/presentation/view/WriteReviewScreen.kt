@@ -342,10 +342,10 @@ fun WriteReviewScreen(
                         }
                         Spacer(Modifier.height(16.dp))
                         Text(
-                            text = if (state.ineligibilityReason == "OWN_SERVICE") {
-                                stringResource(R.string.review_ineligible_own_service_title)
-                            } else {
-                                stringResource(R.string.review_ineligible_no_interaction_title)
+                            text = when (state.ineligibilityReason) {
+                                "OWN_SERVICE" -> stringResource(R.string.review_ineligible_own_service_title)
+                                "NOT_COMPLETED" -> stringResource(R.string.review_ineligible_not_completed_title)
+                                else -> stringResource(R.string.review_ineligible_no_interaction_title)
                             },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
@@ -354,10 +354,10 @@ fun WriteReviewScreen(
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = if (state.ineligibilityReason == "OWN_SERVICE") {
-                                stringResource(R.string.review_ineligible_own_service_desc)
-                            } else {
-                                stringResource(R.string.review_ineligible_no_interaction_desc)
+                            text = when (state.ineligibilityReason) {
+                                "OWN_SERVICE" -> stringResource(R.string.review_ineligible_own_service_desc)
+                                "NOT_COMPLETED" -> stringResource(R.string.review_ineligible_not_completed_desc)
+                                else -> stringResource(R.string.review_ineligible_no_interaction_desc)
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

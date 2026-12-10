@@ -56,6 +56,7 @@ import must.kdroiders.hustlehub.ui.features.help.presentation.view.HelpScreen
 import must.kdroiders.hustlehub.ui.features.home.presentation.view.AiSearchScreen
 import must.kdroiders.hustlehub.ui.features.home.presentation.view.SearchScreen
 import must.kdroiders.hustlehub.ui.features.miniapp.presentation.view.MiniAppContainerScreen
+import must.kdroiders.hustlehub.ui.features.miniapp.presentation.view.MiniAppsHubScreen
 import must.kdroiders.hustlehub.ui.features.miniapp.presentation.view.MyMiniAppsScreen
 import must.kdroiders.hustlehub.ui.features.miniapp.presentation.view.SubmitMiniAppScreen
 import must.kdroiders.hustlehub.ui.features.monetization.presentation.PaymentStatusScreen
@@ -468,6 +469,7 @@ fun HustleHubNav(onGoogleSignInClick: () -> Unit) {
                                 onNavigateToSubscription = { backstack.add(Subscription()) },
                                 onNavigateToAnalytics = { tab -> backstack.add(Analytics(initialTab = tab)) },
                                 onNavigateToAdminDashboard = { backstack.add(AdminDashboard) },
+                                onNavigateToMiniAppsHub = { backstack.add(MiniAppsHub) },
                                 onNavigateToMiniApp = { appId, title, url ->
                                     backstack.add(MiniApp(appId = appId, title = title, url = url))
                                 },
@@ -799,6 +801,17 @@ fun HustleHubNav(onGoogleSignInClick: () -> Unit) {
                                 editAppId = key.editAppId,
                                 onBack = { if (backstack.size > 1) backstack.remove(backstack.last()) },
                                 onSubmitSuccess = { if (backstack.size > 1) backstack.remove(backstack.last()) },
+                            )
+                        }
+
+                        entry<MiniAppsHub> {
+                            MiniAppsHubScreen(
+                                onBack = { if (backstack.size > 1) backstack.remove(backstack.last()) },
+                                onNavigateToMiniApp = { appId, title, url ->
+                                    backstack.add(MiniApp(appId = appId, title = title, url = url))
+                                },
+                                onNavigateToSubmitMiniApp = { backstack.add(SubmitMiniApp()) },
+                                onNavigateToMyMiniApps = { backstack.add(MyMiniApps) },
                             )
                         }
 

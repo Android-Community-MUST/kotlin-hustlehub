@@ -32,8 +32,8 @@ android {
         applicationId = "must.kdroiders.hustlehub"
         minSdk = 24
         targetSdk = 37
-        versionCode = 11
-        versionName = "2.0.0"
+        versionCode = 12
+        versionName = "2.0.1"
 
         testInstrumentationRunner = "must.kdroiders.hustlehub.HiltTestRunner"
         vectorDrawables {
@@ -235,6 +235,10 @@ dependencies {
     // Google Play In-App Review
     implementation(libs.play.review)
     implementation(libs.play.review.ktx)
+
+    // Google Play In-App Updates
+    implementation(libs.play.app.update)
+    implementation(libs.play.app.update.ktx)
 
     // Google Play Install Referrer — deferred deep linking
     implementation("com.android.installreferrer:installreferrer:2.2")
