@@ -196,12 +196,9 @@ class ChatDetailViewModelTest {
         }
 
     @Test
-    fun `markServiceCompleted calls completeService on repository and updates state`() =
+    fun `markServiceCompleted calls completeService without sending duplicate websocket message`() =
         runTest {
             io.mockk.coEvery { chatRepository.completeService("conv-123") } returns Result.success(Unit)
-            io.mockk.coEvery {
-                chatRepository.sendMessage(any(), any(), any(), any(), any())
-            } returns Result.success(Unit)
 
             viewModel.initialize(conversationId = "conv-123")
             testScheduler.advanceUntilIdle()
@@ -210,14 +207,56 @@ class ChatDetailViewModelTest {
             testScheduler.advanceUntilIdle()
 
             io.mockk.coVerify(exactly = 1) { chatRepository.completeService("conv-123") }
-            io.mockk.coVerify(exactly = 1) {
+            io.mockk.coVerify(exactly = 0) {
                 chatRepository.sendMessage(
-                    conversationId = "conv-123",
+                    conversationId = any(),
                     type = must.kdroiders.hustlehub.ui.features.chat.domain.model.MessageType.SERVICE_COMPLETED,
                     content = any(),
+                    mediaUrl = any(),
+                    metadata = any(),
                 )
             }
             assertTrue(viewModel.uiState.value.isServiceCompleted)
+        }
+
+    @Test
+    fun `initialize resolves isCurrentUserProvider via backend UUID when Firebase UID differs`() =
+        runTest {
+            val providerUuid = "577dff50-be93-4892-9472-2c60cd2d2016"
+            val serviceId = "df4ef27f-5c03-4340-ac7b-07cc01c76c1c"
+            val cachedConv = must.kdroiders.hustlehub.ui.features.chat.data.local.entity.ConversationEntity(
+                id = "conv-provider-1",
+                otherUserId = "customer-uuid-1",
+                otherUserName = "Customer",
+                otherUserAvatar = null,
+                serviceId = serviceId,
+                lastMessage = null,
+                lastMessageType = null,
+                lastMessageAt = null,
+                unreadCount = 0,
+                createdAt = "2026-10-19T00:00:00Z",
+            )
+            val service = must.kdroiders.hustlehub.ui.features.service.domain.model.Service(
+                id = serviceId,
+                providerId = providerUuid,
+                title = "Wi-Fi Setup",
+            )
+            val currentUserProfile = User(
+                id = "current-user-1",
+                uuid = providerUuid,
+                name = "Provider Aldo",
+            )
+
+            coEvery { conversationDao.getById("conv-provider-1") } returns cachedConv
+            coEvery { serviceRepository.getServiceById(serviceId) } returns Result.success(service)
+            coEvery { userRepository.getUserProfile("current-user-1") } returns Result.success(currentUserProfile)
+
+            viewModel.initialize(conversationId = "conv-provider-1")
+            testScheduler.advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.isCurrentUserProvider)
+            assertEquals(serviceId, viewModel.uiState.value.resolvedServiceId)
+            assertEquals("Wi-Fi Setup", viewModel.uiState.value.resolvedServiceTitle)
         }
 
     @Test

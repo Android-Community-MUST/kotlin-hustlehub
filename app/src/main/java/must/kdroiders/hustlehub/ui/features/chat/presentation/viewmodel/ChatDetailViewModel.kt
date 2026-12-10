@@ -68,6 +68,9 @@ data class ChatDetailUiState(
     val error: String? = null,
     /** True when the signed-in user is the service provider of this conversation. */
     val isCurrentUserProvider: Boolean = false,
+    /** Service linked to this conversation (resolved from nav args or Room/API). */
+    val resolvedServiceId: String? = null,
+    val resolvedServiceTitle: String? = null,
     /** Prevents the auto-generated service card from being re-sent on every re-open. */
     val serviceCardSent: Boolean = false,
     val replyingToMessage: Message? = null,
@@ -235,38 +238,29 @@ class ChatDetailViewModel
 
                 // 2. Load cached conversation details to show other user's info in header instantly
                 val finalCached = withContext(ioDispatcher) { conversationDao.getById(resolvedId) }
+                val activeSvcId = finalCached?.serviceId ?: serviceId
+                val (isProvider, resolvedSvcTitle) = resolveServiceOwnership(activeSvcId, currentUid)
                 if (finalCached != null) {
-                    val sId = finalCached.serviceId
-                    var isProvider = false
-                    if (sId != null) {
-                        val svcResult = serviceRepository.getServiceById(sId)
-                        svcResult.onSuccess { svc ->
-                            isProvider = svc.providerId == currentUid
-                        }
-                    }
                     _uiState.update {
                         it.copy(
                             otherUserId = finalCached.otherUserId,
                             otherUserName = finalCached.otherUserName,
                             otherUserAvatar = finalCached.otherUserAvatar,
                             isCurrentUserProvider = isProvider,
+                            resolvedServiceId = activeSvcId,
+                            resolvedServiceTitle = resolvedSvcTitle ?: serviceTitle,
                         )
                     }
                 } else {
                     // Fallback to providerName if conversation isn't cached yet
-                    var isProvider = false
-                    if (serviceId != null) {
-                        val svcResult = serviceRepository.getServiceById(serviceId)
-                        svcResult.onSuccess { svc ->
-                            isProvider = svc.providerId == currentUid
-                        }
-                    }
                     _uiState.update {
                         it.copy(
                             otherUserId = resolvedTargetUserId,
                             otherUserName = providerName ?: "User",
                             otherUserAvatar = null,
                             isCurrentUserProvider = isProvider,
+                            resolvedServiceId = activeSvcId,
+                            resolvedServiceTitle = resolvedSvcTitle ?: serviceTitle,
                         )
                     }
                 }
@@ -297,7 +291,6 @@ class ChatDetailViewModel
                     }
                 }
 
-                val activeSvcId = serviceId ?: finalCached?.serviceId
                 if (!activeSvcId.isNullOrBlank()) {
                     launch {
                         val hasReviewed = checkDuplicateReviewUseCase(activeSvcId).getOrDefault(false)
@@ -597,16 +590,36 @@ class ChatDetailViewModel
             }
         }
 
+        private suspend fun resolveServiceOwnership(
+            serviceId: String?,
+            currentUid: String,
+        ): Pair<Boolean, String?> {
+            if (serviceId.isNullOrBlank() || currentUid.isBlank()) return false to null
+            val svc = serviceRepository.getServiceById(serviceId).getOrNull() ?: return false to null
+            if (svc.providerId == currentUid) {
+                return true to svc.title
+            }
+            val currentUser = runCatching { userRepository.getUserProfile(currentUid).getOrNull() }.getOrNull()
+            if (currentUser != null && currentUser.uuid.isNotBlank() && svc.providerId == currentUser.uuid) {
+                return true to svc.title
+            }
+            val providerProfile = runCatching { userRepository.getProviderProfile(svc.providerId).getOrNull() }.getOrNull()
+            val isOwner = providerProfile != null && (providerProfile.id == currentUid || providerProfile.uuid == currentUid)
+            return isOwner to svc.title
+        }
+
         fun markServiceCompleted() {
             val id = conversationId ?: return
+            if (_uiState.value.isServiceCompleted) return
             viewModelScope.launch {
-                chatRepository.completeService(id)
-                chatRepository.sendMessage(
-                    conversationId = id,
-                    type = MessageType.SERVICE_COMPLETED,
-                    content = "Service marked as complete [+]",
-                )
-                _uiState.update { it.copy(isServiceCompleted = true) }
+                chatRepository
+                    .completeService(id)
+                    .onSuccess {
+                        _uiState.update { it.copy(isServiceCompleted = true, error = null) }
+                    }.onFailure { e ->
+                        Timber.e(e, "Failed to mark service complete for convId=%s", id)
+                        _uiState.update { it.copy(error = e.userFriendlyMessage("Failed to mark service as complete.")) }
+                    }
             }
         }
 

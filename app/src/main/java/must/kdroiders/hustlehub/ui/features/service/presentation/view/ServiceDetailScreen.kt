@@ -764,7 +764,7 @@ private fun ServiceDetailContent(
                     if (!state.isOwnService) {
                         val eligibility = state.reviewEligibility
                         if (eligibility != null && !eligibility.canReview) {
-                            if (eligibility.isNoInteraction) {
+                            if (eligibility.isNoInteraction || eligibility.isNotCompleted) {
                                 OutlinedButton(
                                     onClick = {
                                         onNavigateToChat(
@@ -780,7 +780,13 @@ private fun ServiceDetailContent(
                                     modifier = Modifier.height(32.dp),
                                 ) {
                                     Text(
-                                        stringResource(R.string.service_review_chat_first_btn),
+                                        stringResource(
+                                            if (eligibility.isNotCompleted) {
+                                                R.string.service_review_not_completed_btn
+                                            } else {
+                                                R.string.service_review_chat_first_btn
+                                            },
+                                        ),
                                         fontWeight = FontWeight.Bold,
                                         style = MaterialTheme.typography.labelSmall,
                                     )

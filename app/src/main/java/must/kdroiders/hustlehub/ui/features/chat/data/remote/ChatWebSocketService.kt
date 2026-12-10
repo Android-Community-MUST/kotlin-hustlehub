@@ -2,6 +2,7 @@ package must.kdroiders.hustlehub.ui.features.chat.data.remote
 
 import com.google.firebase.auth.FirebaseAuth
 import com.google.gson.Gson
+import com.google.gson.JsonObject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -143,15 +144,22 @@ class ChatWebSocketService
             val secretKey = keyExchangeHandler.getCachedSecret(request.conversationId)
                 ?: keyExchangeHandler.ensureKeysExchanged(request.conversationId, otherUserId)
 
+            val isSystemMessage = request.type == "SYSTEM" || request.type == "SERVICE_COMPLETED"
+
             if (secretKey == null) {
+                if (isSystemMessage) {
+                    val payloadJson = gson.toJson(request)
+                    session.sendText("/app/chat.send", payloadJson)
+                    return
+                }
                 Timber.tag("CHAT_SEND").w(
-                    "[CHAT_SEND] No shared secret available for conversation %s — sending unencrypted plaintext",
+                    "[CHAT_SEND] No E2EE shared secret available for conversation %s — refusing plaintext fallback",
                     request.conversationId,
                 )
-                val payloadJson = gson.toJson(request)
-                session.sendText("/app/chat.send", payloadJson)
-                return
+                throw IllegalStateException("E2EE key exchange not ready for conversation ${request.conversationId}")
             }
+
+            val encryptedMetadata = encryptSensitiveMetadata(request.metadata, secretKey)
 
             val finalRequest: SendMessageRequest = if (!request.content.isNullOrBlank()) {
                 val encrypted = cryptoManager.encrypt(request.content, secretKey)
@@ -159,10 +167,11 @@ class ChatWebSocketService
                     encryptedContent = encrypted.ciphertext,
                     iv = encrypted.iv,
                     authTag = encrypted.authTag,
-                    content = request.content,
+                    content = null,
+                    metadata = encryptedMetadata,
                 )
             } else {
-                request
+                request.copy(metadata = encryptedMetadata)
             }
 
             val payloadJson = gson.toJson(finalRequest)
@@ -171,6 +180,35 @@ class ChatWebSocketService
                 request.conversationId,
             )
             session.sendText("/app/chat.send", payloadJson)
+        }
+
+        private fun encryptSensitiveMetadata(
+            metadata: String?,
+            secretKey: javax.crypto.SecretKey,
+        ): String? {
+            if (metadata.isNullOrBlank()) return metadata
+            val parsed = runCatching { gson.fromJson(metadata, JsonObject::class.java) }.getOrNull() ?: return metadata
+            if (parsed.has("encMeta")) return metadata
+
+            val publicMeta = JsonObject()
+            val sensitiveMeta = JsonObject()
+            for (key in parsed.keySet()) {
+                if (key == "localId") {
+                    publicMeta.add(key, parsed.get(key))
+                } else {
+                    sensitiveMeta.add(key, parsed.get(key))
+                }
+            }
+
+            if (sensitiveMeta.size() == 0) {
+                return metadata
+            }
+
+            val encryptedMeta = cryptoManager.encrypt(gson.toJson(sensitiveMeta), secretKey)
+            publicMeta.addProperty("encMeta", encryptedMeta.ciphertext)
+            publicMeta.addProperty("encMetaIv", encryptedMeta.iv)
+            publicMeta.addProperty("encMetaTag", encryptedMeta.authTag)
+            return gson.toJson(publicMeta)
         }
 
         suspend fun sendTypingIndicator(indicator: TypingIndicator) {
