@@ -55,7 +55,6 @@ import must.kdroiders.hustlehub.core.network.ConnectivityViewModel
 import must.kdroiders.hustlehub.core.ui.TestTags
 import must.kdroiders.hustlehub.sharedComposables.HustlePullToRefreshBox
 import must.kdroiders.hustlehub.sharedComposables.OfflineBanner
-import must.kdroiders.hustlehub.ui.features.home.presentation.components.CampusMiniAppsRow
 import must.kdroiders.hustlehub.ui.features.home.presentation.components.CategoryChipRow
 import must.kdroiders.hustlehub.ui.features.home.presentation.components.EmptyServicesView
 import must.kdroiders.hustlehub.ui.features.home.presentation.components.FeaturedServicesRow
@@ -65,7 +64,6 @@ import must.kdroiders.hustlehub.ui.features.home.presentation.components.HomeTop
 import must.kdroiders.hustlehub.ui.features.home.presentation.components.ProviderBannerCard
 import must.kdroiders.hustlehub.ui.features.home.presentation.components.ServiceCard
 import must.kdroiders.hustlehub.ui.features.home.presentation.components.ServiceCardShimmer
-import must.kdroiders.hustlehub.ui.features.home.presentation.components.defaultCampusMiniApps
 import must.kdroiders.hustlehub.ui.features.home.presentation.viewmodel.HomeViewModel
 import must.kdroiders.hustlehub.ui.theme.LocalDimensions
 
@@ -91,8 +89,7 @@ fun HomeScreen(
     onNavigateToAiSearch: () -> Unit = {},
     onNavigateToNotifications: () -> Unit = {},
     onNavigateToCreateService: () -> Unit = {},
-    onNavigateToMiniApp: (appId: String, title: String, url: String) -> Unit = { _, _, _ -> },
-    onNavigateToSubmitMiniApp: () -> Unit = {},
+    onNavigateToMiniAppsHub: () -> Unit = {},
 ) {
     val state by homeViewModel.uiState.collectAsState()
     val gridState = rememberLazyGridState()
@@ -178,9 +175,9 @@ fun HomeScreen(
 
                     item(key = "topbar", span = { GridItemSpan(maxLineSpan) }) {
                         HomeTopBar(
-                            initials = state.providerInitials,
                             notificationCount = state.notificationCount,
                             onNotificationClick = onNavigateToNotifications,
+                            onMiniAppsClick = onNavigateToMiniAppsHub,
                         )
                     }
 
@@ -212,14 +209,6 @@ fun HomeScreen(
                             selected = state.selectedCategory,
                             onSelected = homeViewModel::onCategorySelected,
                             modifier = Modifier.testTag(TestTags.CATEGORY_CHIPS),
-                        )
-                    }
-
-                    item(key = "campus_miniapps", span = { GridItemSpan(maxLineSpan) }) {
-                        CampusMiniAppsRow(
-                            items = state.miniApps.ifEmpty { defaultCampusMiniApps },
-                            onMiniAppClick = onNavigateToMiniApp,
-                            onApplyClick = onNavigateToSubmitMiniApp,
                         )
                     }
 

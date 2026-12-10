@@ -9,18 +9,29 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.res.stringResource
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.lifecycle.lifecycleScope
@@ -38,6 +49,7 @@ import kotlinx.coroutines.launch
 import must.kdroiders.hustlehub.R
 import must.kdroiders.hustlehub.core.notification.NotificationHelper
 import must.kdroiders.hustlehub.core.review.AppReviewManager
+import must.kdroiders.hustlehub.core.update.InAppUpdateManager
 import must.kdroiders.hustlehub.datastore.AppTheme
 import must.kdroiders.hustlehub.navigation.DeepLinkAction
 import must.kdroiders.hustlehub.navigation.HustleHubNav
@@ -78,6 +90,16 @@ class MainActivity : ComponentActivity() {
         Timber.d("POST_NOTIFICATIONS permission granted: $isGranted")
     }
 
+    private lateinit var inAppUpdateManager: InAppUpdateManager
+
+    private val inAppUpdateLauncher = registerForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult(),
+    ) { result ->
+        if (result.resultCode != RESULT_OK) {
+            Timber.d("Play in-app update flow ended with resultCode=%d", result.resultCode)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -96,7 +118,10 @@ class MainActivity : ComponentActivity() {
         // Always initialize legacy Google Sign-In as fallback
         initializeLegacyGoogleSignIn()
 
+        // Check Google Play for app updates (Flexible for normal, Immediate for critical/stale)
+        inAppUpdateManager = InAppUpdateManager(this)
         if (savedInstanceState == null) {
+            inAppUpdateManager.checkForUpdate(inAppUpdateLauncher)
             lifecycleScope.launch {
                 appReviewManager.recordAppOpen()
             }
@@ -138,14 +163,40 @@ class MainActivity : ComponentActivity() {
             HustleHubTheme(
                 darkTheme = isDark,
             ) {
+                val updateDownloaded by inAppUpdateManager.isUpdateDownloaded.collectAsState()
+                val updateSnackbarHostState = remember { SnackbarHostState() }
+                val updateReadyMessage = stringResource(R.string.app_update_ready_message)
+                val updateRestartAction = stringResource(R.string.app_update_restart_action)
+
+                LaunchedEffect(updateDownloaded) {
+                    if (updateDownloaded) {
+                        val result = updateSnackbarHostState.showSnackbar(
+                            message = updateReadyMessage,
+                            actionLabel = updateRestartAction,
+                            duration = SnackbarDuration.Indefinite,
+                        )
+                        if (result == SnackbarResult.ActionPerformed) {
+                            inAppUpdateManager.completeUpdate()
+                        }
+                    }
+                }
+
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    // Navigation 3 — pass the google sign in flow callback down
-                    HustleHubNav(
-                        onGoogleSignInClick = launchCredentialFlow,
-                    )
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        // Navigation 3 — pass the google sign in flow callback down
+                        HustleHubNav(
+                            onGoogleSignInClick = launchCredentialFlow,
+                        )
+                        SnackbarHost(
+                            hostState = updateSnackbarHostState,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .navigationBarsPadding(),
+                        )
+                    }
                 }
             }
         }
@@ -266,12 +317,22 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (::inAppUpdateManager.isInitialized) {
+            inAppUpdateManager.resumeUpdateIfNeeded(inAppUpdateLauncher)
+        }
         startLocationUpdates()
     }
 
     override fun onPause() {
         super.onPause()
         stopLocationUpdates()
+    }
+
+    override fun onDestroy() {
+        if (::inAppUpdateManager.isInitialized) {
+            inAppUpdateManager.unregister()
+        }
+        super.onDestroy()
     }
 
     private fun startLocationUpdates() {

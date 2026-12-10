@@ -875,4 +875,19 @@
     <string name="pro_banner_active_desc">Your services enjoy top priority ranking and a verified provider badge on campus.</string>
     <string name="pro_banner_manage_btn">Manage Subscription</string>
     <string name="pro_banner_dismiss_cd">Dismiss Pro banner</string>
+
+    <!-- Campus Mini-Apps Hub -->
+    <string name="home_miniapps_pill_label">Apps</string>
+    <string name="cd_open_miniapps_hub">Open Campus Mini-Apps</string>
+    <string name="miniapps_hub_title">Campus Mini-Apps</string>
+    <string name="miniapps_search_placeholder">Search campus mini-apps…</string>
+    <string name="miniapps_empty_search">No campus mini-apps match your search.</string>
+    <string name="miniapps_dev_card_title">Student Developer?</string>
+    <string name="miniapps_dev_card_desc">Publish your web tool inside HustleHub and reach students across campus.</string>
+    <string name="miniapps_my_apps_btn">My Apps</string>
+    <string name="miniapps_submit_btn">Submit</string>
+
+    <!-- Google Play In-App Updates -->
+    <string name="app_update_ready_message">A new HustleHub update is ready.</string>
+    <string name="app_update_restart_action">Restart</string>
 </resources>

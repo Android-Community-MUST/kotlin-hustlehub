@@ -72,6 +72,7 @@ class ChatDetailViewModelTest {
         serviceRepository = mockk(relaxed = true)
         coEvery { serviceRepository.getServiceById(any()) } returns Result.failure(RuntimeException("Not stubbed"))
         checkDuplicateReviewUseCase = mockk(relaxed = true)
+        coEvery { checkDuplicateReviewUseCase(any()) } returns Result.success(false)
         firebaseAuth = mockk(relaxed = true)
         firebaseUser = mockk(relaxed = true) {
             every { uid } returns "current-user-1"
