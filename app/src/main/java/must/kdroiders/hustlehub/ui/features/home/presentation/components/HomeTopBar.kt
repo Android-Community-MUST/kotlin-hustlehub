@@ -54,7 +54,6 @@ fun HomeTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        // Logo + wordmark
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.semantics(mergeDescendants = true) {
@@ -80,7 +79,6 @@ fun HomeTopBar(
             )
         }
 
-        // Right actions: Notification bell + Campus Mini-Apps pill launcher
         val notificationsCd = if (notificationCount > 0) {
             stringResource(R.string.cd_notifications_unread_format, notificationCount)
         } else {
@@ -123,7 +121,6 @@ fun HomeTopBar(
                 }
             }
 
-            // Pill Mini-Apps launcher
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),

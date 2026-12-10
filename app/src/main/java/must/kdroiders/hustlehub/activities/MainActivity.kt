@@ -118,7 +118,6 @@ class MainActivity : ComponentActivity() {
         // Always initialize legacy Google Sign-In as fallback
         initializeLegacyGoogleSignIn()
 
-        // Check Google Play for app updates (Flexible for normal, Immediate for critical/stale)
         inAppUpdateManager = InAppUpdateManager(this)
         if (savedInstanceState == null) {
             inAppUpdateManager.checkForUpdate(inAppUpdateLauncher)

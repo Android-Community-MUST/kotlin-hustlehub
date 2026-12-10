@@ -15,13 +15,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import timber.log.Timber
 
-/**
- * Coordinates Google Play In-App Updates.
- *
- * - Normal releases use the **Flexible** flow (background download + restart banner).
- * - High-priority (`>= 4`) or stale (`>= 7 days`) releases use the **Immediate** flow.
- * - Gracefully no-ops on sideloaded / debug builds where Play Store is unavailable.
- */
 class InAppUpdateManager(
     context: Context,
 ) {
@@ -72,7 +65,6 @@ class InAppUpdateManager(
                     Timber.w(e, "Failed to start Play in-app update flow")
                 }
             }.addOnFailureListener { e ->
-                // Expected on debug / sideloaded builds not installed from Play Store
                 Timber.d(e, "Play in-app update check skipped")
             }
     }

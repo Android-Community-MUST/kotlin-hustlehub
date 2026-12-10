@@ -876,7 +876,6 @@
     <string name="pro_banner_manage_btn">Manage Subscription</string>
     <string name="pro_banner_dismiss_cd">Dismiss Pro banner</string>
 
-    <!-- Campus Mini-Apps Hub -->
     <string name="home_miniapps_pill_label">Apps</string>
     <string name="cd_open_miniapps_hub">Open Campus Mini-Apps</string>
     <string name="miniapps_hub_title">Campus Mini-Apps</string>
@@ -887,7 +886,6 @@
     <string name="miniapps_my_apps_btn">My Apps</string>
     <string name="miniapps_submit_btn">Submit</string>
 
-    <!-- Google Play In-App Updates -->
     <string name="app_update_ready_message">A new HustleHub update is ready.</string>
     <string name="app_update_restart_action">Restart</string>
 </resources>
