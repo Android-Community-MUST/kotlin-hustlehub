@@ -888,4 +888,11 @@
 
     <string name="app_update_ready_message">A new HustleHub update is ready.</string>
     <string name="app_update_restart_action">Restart</string>
+
+    <string name="map_cluster_providers_title">%1$d providers here</string>
+    <string name="map_all_providers_title">%1$d providers nearby</string>
+    <string name="map_sort_nearest">Nearest</string>
+    <string name="map_sort_top_rated">Top Rated</string>
+    <string name="cd_chat_with_provider">Message %1$s</string>
+    <string name="cd_open_providers_list">View all visible providers</string>
 </resources>

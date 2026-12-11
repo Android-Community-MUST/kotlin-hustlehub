@@ -1,6 +1,7 @@
 package must.kdroiders.hustlehub.ui.features.map.presentation.view
 
 import android.Manifest
+import android.annotation.SuppressLint
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -20,6 +21,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +44,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Notifications
@@ -69,7 +72,9 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -82,6 +87,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -93,6 +101,7 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.gms.maps.model.MapStyleOptions
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapProperties
@@ -108,6 +117,7 @@ import must.kdroiders.hustlehub.sharedComposables.HustleButton
 import must.kdroiders.hustlehub.sharedComposables.HustleButtonVariant
 import must.kdroiders.hustlehub.sharedComposables.OfflineBanner
 import must.kdroiders.hustlehub.ui.features.map.domain.model.MapPin
+import must.kdroiders.hustlehub.ui.features.map.domain.util.distanceMeters
 import must.kdroiders.hustlehub.ui.features.map.presentation.view.components.*
 import must.kdroiders.hustlehub.ui.features.map.presentation.viewmodel.MapViewModel
 import must.kdroiders.hustlehub.ui.features.service.domain.model.ServiceAvailability
@@ -122,6 +132,7 @@ private object MapDefaults {
     const val MAX_ZOOM = 20f
 }
 
+@SuppressLint("LocalContextGetResourceValueCall")
 @OptIn(ExperimentalMaterial3Api::class, MapsComposeExperimentalApi::class)
 @Composable
 fun MapScreen(
@@ -150,13 +161,17 @@ fun MapScreen(
     // Map loading state for instant visual radar feedback
     var isMapLoaded by remember { mutableStateOf(false) }
 
-    // Selected Pin for the bottom details overlay
     var selectedPin by remember { mutableStateOf<MapPin?>(null) }
     var showBottomSheet by remember { mutableStateOf(false) }
+    var clusterSheetPins by remember { mutableStateOf<List<MapPin>>(emptyList()) }
+    var clusterSheetTitle by remember { mutableStateOf("") }
+    var showClusterSheet by remember { mutableStateOf(false) }
 
-    // Camera State
     val cameraPositionState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(MapDefaults.MERU_UNIVERSITY, MapDefaults.DEFAULT_ZOOM)
+    }
+    val isCompactZoom by remember {
+        derivedStateOf { cameraPositionState.position.zoom < 17f }
     }
 
     // Client to fetch user location for recentering
@@ -260,48 +275,67 @@ fun MapScreen(
             onMapClick = {
                 selectedPin = null
                 showBottomSheet = false
+                showClusterSheet = false
             },
         ) {
-            Clustering(
-                items = uiState.pins,
-                onClusterClick = { cluster ->
-                    scope.launch {
-                        cameraPositionState.animate(
-                            CameraUpdateFactory.newLatLngZoom(
-                                cluster.position,
-                                cameraPositionState.position.zoom + 2f,
-                            ),
+            key(isCompactZoom) {
+                Clustering(
+                    items = uiState.pins,
+                    onClusterClick = { cluster ->
+                        val items = cluster.items.toList()
+                        val boundsBuilder = LatLngBounds.Builder()
+                        items.forEach { boundsBuilder.include(it.position) }
+                        val bounds = boundsBuilder.build()
+                        val spanMeters = distanceMeters(
+                            bounds.southwest.latitude,
+                            bounds.southwest.longitude,
+                            bounds.northeast.latitude,
+                            bounds.northeast.longitude,
                         )
-                    }
-                    true
-                },
-                onClusterItemClick = { pin ->
-                    selectedPin = pin
-                    showBottomSheet = true
-                    true
-                },
-                clusterContent = { cluster ->
-                    val glowColor = MaterialTheme.colorScheme.primary
-                    Box(
-                        modifier = Modifier
-                            .size(46.dp)
-                            .border(3.dp, glowColor.copy(alpha = 0.35f), shape = CircleShape)
-                            .background(glowColor, shape = CircleShape)
-                            .border(2.dp, MaterialTheme.colorScheme.surface, shape = CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = cluster.size.toString(),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
+                        if (spanMeters > 15.0 && cameraPositionState.position.zoom < 18f) {
+                            scope.launch {
+                                cameraPositionState.animate(
+                                    CameraUpdateFactory.newLatLngBounds(bounds, 140),
+                                )
+                            }
+                        } else {
+                            clusterSheetPins = items
+                            clusterSheetTitle = context.getString(R.string.map_cluster_providers_title, items.size)
+                            showClusterSheet = true
+                        }
+                        true
+                    },
+                    onClusterItemClick = { pin ->
+                        selectedPin = pin
+                        showBottomSheet = true
+                        true
+                    },
+                    clusterContent = { cluster ->
+                        val glowColor = MaterialTheme.colorScheme.primary
+                        Box(
+                            modifier = Modifier
+                                .size(46.dp)
+                                .border(3.dp, glowColor.copy(alpha = 0.35f), shape = CircleShape)
+                                .background(glowColor, shape = CircleShape)
+                                .border(2.dp, MaterialTheme.colorScheme.surface, shape = CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = cluster.size.toString(),
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                            )
+                        }
+                    },
+                    clusterItemContent = { pin ->
+                        ProviderMarkerContent(
+                            pin = pin,
+                            compact = isCompactZoom && !pin.isPro,
                         )
-                    }
-                },
-                clusterItemContent = { pin ->
-                    ProviderMarkerContent(pin = pin)
-                },
-            )
+                    },
+                )
+            }
         }
 
         // 2. Top Floating HUD (Search + Chips + Stats)
@@ -542,12 +576,19 @@ fun MapScreen(
                 },
                 label = "ProviderCountAnimation",
             ) { count ->
+                val openListCd = stringResource(R.string.cd_open_providers_list)
+                val allTitle = stringResource(R.string.map_all_providers_title, count)
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
-                        .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f), RoundedCornerShape(20.dp))
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
+                        .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f), RoundedCornerShape(20.dp))
+                        .semantics { contentDescription = openListCd }
+                        .clickable(enabled = count > 0, role = Role.Button) {
+                            clusterSheetPins = uiState.pins
+                            clusterSheetTitle = allTitle
+                            showClusterSheet = true
+                        }.padding(horizontal = 12.dp, vertical = 6.dp),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -569,6 +610,14 @@ fun MapScreen(
                                 color = MaterialTheme.colorScheme.onSurface,
                             ),
                         )
+                        if (count > 0) {
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowDown,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -757,6 +806,36 @@ fun MapScreen(
                                 showBottomSheet = false
                                 selectedPin = null
                             }
+                        }
+                    },
+                )
+            }
+        }
+
+        if (showClusterSheet && clusterSheetPins.isNotEmpty()) {
+            val clusterSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            ModalBottomSheet(
+                onDismissRequest = {
+                    showClusterSheet = false
+                },
+                sheetState = clusterSheetState,
+                dragHandle = { BottomSheetDefaults.DragHandle() },
+                containerColor = MaterialTheme.colorScheme.surface,
+            ) {
+                ClusterProvidersSheetContent(
+                    title = clusterSheetTitle,
+                    pins = clusterSheetPins,
+                    userLocation = uiState.userLocation,
+                    onSelectPin = { pin ->
+                        scope.launch { clusterSheetState.hide() }.invokeOnCompletion {
+                            showClusterSheet = false
+                            onNavigateToServiceDetail(pin.serviceId)
+                        }
+                    },
+                    onMessageProvider = { providerId ->
+                        scope.launch { clusterSheetState.hide() }.invokeOnCompletion {
+                            showClusterSheet = false
+                            onNavigateToChatDetail(providerId)
                         }
                     },
                 )

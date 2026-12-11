@@ -18,6 +18,7 @@ import must.kdroiders.hustlehub.core.telemetry.HustleCrashlytics
 import must.kdroiders.hustlehub.datastore.UserPreferences
 import must.kdroiders.hustlehub.ui.features.map.domain.model.MapPin
 import must.kdroiders.hustlehub.ui.features.map.domain.usecase.GetMapPinsUseCase
+import must.kdroiders.hustlehub.ui.features.map.domain.util.spreadOverlappingPins
 import must.kdroiders.hustlehub.ui.features.notification.domain.repository.NotificationRepository
 import must.kdroiders.hustlehub.ui.features.service.domain.model.ServiceAvailability
 import must.kdroiders.hustlehub.ui.features.service.domain.model.ServiceCategory
@@ -139,7 +140,7 @@ class MapViewModel
             } else {
                 cachedPins
             }
-            _uiState.update { it.copy(pins = filtered) }
+            _uiState.update { it.copy(pins = spreadOverlappingPins(filtered)) }
         }
 
         fun updateUserLocation(latLng: LatLng) {

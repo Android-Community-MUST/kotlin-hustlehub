@@ -18,9 +18,11 @@ data class MapPin(
     val lng: Double,
     val distanceMeters: Double? = null,
     val isPro: Boolean = false,
+    val displayLat: Double = lat,
+    val displayLng: Double = lng,
 ) : ClusterItem {
     override val position: LatLng
-        get() = LatLng(lat, lng)
+        get() = LatLng(displayLat, displayLng)
     override val title: String
         get() = serviceTitle
     override val snippet: String

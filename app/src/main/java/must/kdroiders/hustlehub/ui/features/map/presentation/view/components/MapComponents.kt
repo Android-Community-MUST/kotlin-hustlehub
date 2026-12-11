@@ -36,11 +36,18 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import must.kdroiders.hustlehub.sharedComposables.CompactProBadge
 import must.kdroiders.hustlehub.ui.features.map.domain.model.MapPin
+import must.kdroiders.hustlehub.ui.features.service.domain.model.ServiceAvailability
 import must.kdroiders.hustlehub.ui.features.service.domain.model.ServiceCategory
+import must.kdroiders.hustlehub.ui.theme.HustleActiveGreen
+import must.kdroiders.hustlehub.ui.theme.HustleOfflineGray
+import must.kdroiders.hustlehub.ui.theme.HustleWarningAmber
 import kotlin.math.*
 
 @Composable
-fun ProviderMarkerContent(pin: MapPin) {
+fun ProviderMarkerContent(
+    pin: MapPin,
+    compact: Boolean = false,
+) {
     val (icon, neonColor) = getCategoryIconAndColor(pin.category)
     val baseColor = neonColor
 
@@ -52,6 +59,49 @@ fun ProviderMarkerContent(pin: MapPin) {
     val pillBgColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f)
     val titleTextColor = MaterialTheme.colorScheme.onSurface
     val subtitleTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+
+    if (compact) {
+        val statusColor = when (pin.availability) {
+            ServiceAvailability.AVAILABLE -> HustleActiveGreen
+            ServiceAvailability.BUSY -> HustleWarningAmber
+            ServiceAvailability.OFFLINE -> HustleOfflineGray
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .border(2.5.dp, outerBorderColor, CircleShape)
+                        .background(pillBgColor, CircleShape)
+                        .border(1.5.dp, innerBorderColor, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = innerBorderColor,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(10.dp)
+                        .background(statusColor, CircleShape)
+                        .border(1.5.dp, pillBgColor, CircleShape),
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .offset(y = (-3).dp)
+                    .size(8.dp)
+                    .graphicsLayer(rotationZ = 45f)
+                    .background(pillBgColor)
+                    .border(1.5.dp, innerBorderColor),
+            )
+        }
+        return
+    }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
