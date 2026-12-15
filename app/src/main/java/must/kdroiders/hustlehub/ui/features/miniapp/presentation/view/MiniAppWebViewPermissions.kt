@@ -69,16 +69,17 @@ internal fun filterGrantedWebResources(
     requestedResources: Array<String>,
     isPermissionGranted: (String) -> Boolean,
 ): Array<String> =
-    requestedResources.filter { resource ->
-        when (resource) {
-            PermissionRequest.RESOURCE_VIDEO_CAPTURE -> isPermissionGranted(Manifest.permission.CAMERA)
-            PermissionRequest.RESOURCE_AUDIO_CAPTURE -> isPermissionGranted(Manifest.permission.RECORD_AUDIO)
-            PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID,
-            PermissionRequest.RESOURCE_MIDI_SYSEX,
-            -> true
-            else -> false
-        }
-    }.toTypedArray()
+    requestedResources
+        .filter { resource ->
+            when (resource) {
+                PermissionRequest.RESOURCE_VIDEO_CAPTURE -> isPermissionGranted(Manifest.permission.CAMERA)
+                PermissionRequest.RESOURCE_AUDIO_CAPTURE -> isPermissionGranted(Manifest.permission.RECORD_AUDIO)
+                PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID,
+                PermissionRequest.RESOURCE_MIDI_SYSEX,
+                -> true
+                else -> false
+            }
+        }.toTypedArray()
 
 internal fun extractFileChooserUris(
     resultCode: Int,
@@ -107,15 +108,16 @@ internal fun MiniAppPermissionDialog(
     modifier: Modifier = Modifier,
 ) {
     val permissionLabels =
-        permissionTypes.map { type ->
-            when (type) {
-                MiniAppPermissionType.CAMERA -> stringResource(R.string.miniapp_permission_camera)
-                MiniAppPermissionType.MICROPHONE -> stringResource(R.string.miniapp_permission_microphone)
-                MiniAppPermissionType.LOCATION -> stringResource(R.string.miniapp_permission_location)
-                MiniAppPermissionType.PROTECTED_MEDIA -> stringResource(R.string.miniapp_permission_protected_media)
-                MiniAppPermissionType.MIDI -> stringResource(R.string.miniapp_permission_midi)
-            }
-        }.joinToString(", ")
+        permissionTypes
+            .map { type ->
+                when (type) {
+                    MiniAppPermissionType.CAMERA -> stringResource(R.string.miniapp_permission_camera)
+                    MiniAppPermissionType.MICROPHONE -> stringResource(R.string.miniapp_permission_microphone)
+                    MiniAppPermissionType.LOCATION -> stringResource(R.string.miniapp_permission_location)
+                    MiniAppPermissionType.PROTECTED_MEDIA -> stringResource(R.string.miniapp_permission_protected_media)
+                    MiniAppPermissionType.MIDI -> stringResource(R.string.miniapp_permission_midi)
+                }
+            }.joinToString(", ")
 
     AlertDialog(
         onDismissRequest = onDeny,
