@@ -888,4 +888,14 @@
 
     <string name="app_update_ready_message">A new HustleHub update is ready.</string>
     <string name="app_update_restart_action">Restart</string>
+
+    <string name="miniapp_permission_dialog_title">Permission Request</string>
+    <string name="miniapp_permission_dialog_body">%1$s is requesting access to your %2$s.</string>
+    <string name="miniapp_permission_allow">Allow</string>
+    <string name="miniapp_permission_deny">Deny</string>
+    <string name="miniapp_permission_camera">Camera</string>
+    <string name="miniapp_permission_microphone">Microphone</string>
+    <string name="miniapp_permission_location">Location</string>
+    <string name="miniapp_permission_protected_media">Protected Media</string>
+    <string name="miniapp_permission_midi">MIDI Devices</string>
 </resources>
