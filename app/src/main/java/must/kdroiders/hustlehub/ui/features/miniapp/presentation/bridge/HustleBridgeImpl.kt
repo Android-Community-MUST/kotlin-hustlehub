@@ -1,8 +1,10 @@
 package must.kdroiders.hustlehub.ui.features.miniapp.presentation.bridge
 
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
+import must.kdroiders.hustlehub.ui.features.miniapp.presentation.view.MiniAppCapability
 import timber.log.Timber
 
 data class MiniAppPaymentRequest(
@@ -32,11 +34,40 @@ class HustleBridgeImpl(
     private val onPaymentRequested: (MiniAppPaymentRequest) -> Unit,
     private val getPublicProfile: () -> String,
     private val onClose: () -> Unit = {},
+    private val isOriginAllowed: () -> Boolean = { true },
+    private val checkPermission: (String) -> Boolean = { false },
+    private val isCapabilityAllowed: (MiniAppCapability) -> Boolean = { true },
+    private val onAuthCodeRequested: (callbackId: String) -> Unit = {},
 ) {
     @JavascriptInterface
     fun getStudentProfile(): String {
+        if (!isOriginAllowed() || !isCapabilityAllowed(MiniAppCapability.PROFILE)) {
+            Timber.tag("HustleBridge").w("[$appId] Blocked getStudentProfile (origin/policy)")
+            return "{}"
+        }
         Timber.tag("HustleBridge").d("[$appId] getStudentProfile called")
         return getPublicProfile()
+    }
+
+    @JavascriptInterface
+    fun requestAuthCode(callbackId: String) {
+        if (!isOriginAllowed() || !isCapabilityAllowed(MiniAppCapability.AUTH_CODE)) {
+            Timber.tag("HustleBridge").w("[$appId] Blocked requestAuthCode (origin/policy)")
+            return
+        }
+        Timber.tag("HustleBridge").d("[$appId] requestAuthCode called")
+        Handler(Looper.getMainLooper()).post {
+            onAuthCodeRequested(callbackId)
+        }
+    }
+
+    @JavascriptInterface
+    fun hasPermission(permissionType: String): Boolean {
+        if (!isOriginAllowed()) {
+            Timber.tag("HustleBridge").w("[$appId] Blocked hasPermission from untrusted origin")
+            return false
+        }
+        return checkPermission(permissionType)
     }
 
     @JavascriptInterface
@@ -46,6 +77,10 @@ class HustleBridgeImpl(
         reference: String,
         callbackId: String,
     ) {
+        if (!isOriginAllowed() || !isCapabilityAllowed(MiniAppCapability.PAYMENT)) {
+            Timber.tag("HustleBridge").w("[$appId] Blocked requestPayment (origin/policy)")
+            return
+        }
         Timber.tag("HustleBridge").d("[$appId] requestPayment: KES $amount for '$memo'")
         Handler(Looper.getMainLooper()).post {
             onPaymentRequested(
@@ -62,6 +97,10 @@ class HustleBridgeImpl(
 
     @JavascriptInterface
     fun close() {
+        if (!isOriginAllowed() || !isCapabilityAllowed(MiniAppCapability.CLOSE)) {
+            Timber.tag("HustleBridge").w("[$appId] Blocked close() (origin/policy)")
+            return
+        }
         Timber.tag("HustleBridge").d("[$appId] close() called by mini-app")
         Handler(Looper.getMainLooper()).post {
             onClose()
@@ -69,6 +108,43 @@ class HustleBridgeImpl(
     }
 
     companion object {
+        fun isSameOrigin(
+            currentUrl: String?,
+            allowedUrl: String?,
+        ): Boolean {
+            if (currentUrl.isNullOrBlank() || allowedUrl.isNullOrBlank()) return false
+            val current = Uri.parse(currentUrl)
+            val allowed = Uri.parse(allowedUrl)
+            val currentScheme = current.scheme?.lowercase() ?: return false
+            val allowedScheme = allowed.scheme?.lowercase() ?: return false
+            val currentHost = current.host?.lowercase() ?: return false
+            val allowedHost = allowed.host?.lowercase() ?: return false
+            return currentScheme == allowedScheme &&
+                currentHost == allowedHost &&
+                current.port == allowed.port
+        }
+        fun dispatchAuthCodeResult(
+            webView: android.webkit.WebView,
+            callbackId: String,
+            success: Boolean,
+            code: String? = null,
+            errorMessage: String? = null,
+        ) {
+            val script = """
+                window.dispatchEvent(new CustomEvent('HustleAuthComplete', {
+                    detail: {
+                        callbackId: '$callbackId',
+                        success: $success,
+                        code: '${code ?: ""}',
+                        errorMessage: '${errorMessage ?: ""}'
+                    }
+                }));
+            """.trimIndent()
+            Handler(Looper.getMainLooper()).post {
+                webView.evaluateJavascript(script, null)
+            }
+        }
+
         fun dispatchPaymentResult(
             webView: android.webkit.WebView,
             callbackId: String,

@@ -2,7 +2,9 @@ package must.kdroiders.hustlehub.ui.features.miniapp.presentation.view
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.net.Uri
 import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
@@ -37,6 +39,47 @@ sealed interface PendingMiniAppPermission {
         val callback: GeolocationPermissions.Callback,
         override val types: List<MiniAppPermissionType> = listOf(MiniAppPermissionType.LOCATION),
     ) : PendingMiniAppPermission
+}
+
+/**
+ * Persists granted [MiniAppPermissionType]s per mini-app `appId` so users are not
+ * prompted on every re-entry once they have allowed a capability.
+ */
+internal class MiniAppPermissionStore(
+    private val prefs: SharedPreferences,
+) {
+    constructor(context: Context) : this(
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE),
+    )
+
+    fun isGranted(
+        appId: String,
+        types: List<MiniAppPermissionType>,
+    ): Boolean {
+        if (types.isEmpty()) return false
+        val granted = prefs.getStringSet(keyFor(appId), emptySet()).orEmpty()
+        return types.all { it.name in granted }
+    }
+
+    fun grant(
+        appId: String,
+        types: List<MiniAppPermissionType>,
+    ) {
+        if (types.isEmpty()) return
+        val updated = prefs.getStringSet(keyFor(appId), emptySet()).orEmpty().toMutableSet()
+        types.forEach { updated.add(it.name) }
+        prefs.edit().putStringSet(keyFor(appId), updated).apply()
+    }
+
+    fun revokeAll(appId: String) {
+        prefs.edit().remove(keyFor(appId)).apply()
+    }
+
+    private fun keyFor(appId: String): String = "granted_$appId"
+
+    companion object {
+        private const val PREFS_NAME = "miniapp_permissions"
+    }
 }
 
 internal fun mapWebResourcesToAndroidPermissions(resources: Array<String>): List<String> =
