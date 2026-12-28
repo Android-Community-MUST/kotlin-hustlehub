@@ -66,7 +66,7 @@ val defaultCampusMiniApps = listOf(
         appId = "must-canteen",
         title = "MUST Canteen",
         description = "Food & Drinks",
-        url = "file:///android_asset/miniapps/canteen/index.html",
+        url = "https://must-canteen.miniapp.hustlehub.local/index.html",
         coverPhotoUrl = "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=400",
         icon = Icons.Default.Restaurant,
     ),
