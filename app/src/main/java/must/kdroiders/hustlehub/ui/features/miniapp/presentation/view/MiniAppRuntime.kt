@@ -178,15 +178,16 @@ class NestedScrollingWebView(
 
     override fun isNestedScrollingEnabled(): Boolean = childHelper.isNestedScrollingEnabled
 
-    override fun startNestedScroll(axes: Int, type: Int): Boolean =
-        childHelper.startNestedScroll(axes, type)
+    override fun startNestedScroll(
+        axes: Int,
+        type: Int,
+    ): Boolean = childHelper.startNestedScroll(axes, type)
 
     override fun stopNestedScroll(type: Int) {
         childHelper.stopNestedScroll(type)
     }
 
-    override fun hasNestedScrollingParent(type: Int): Boolean =
-        childHelper.hasNestedScrollingParent(type)
+    override fun hasNestedScrollingParent(type: Int): Boolean = childHelper.hasNestedScrollingParent(type)
 
     override fun dispatchNestedScroll(
         dxConsumed: Int,
@@ -231,14 +232,18 @@ class NestedScrollingWebView(
         consumed: IntArray?,
         offsetInWindow: IntArray?,
         type: Int,
-    ): Boolean =
-        childHelper.dispatchNestedPreScroll(dx, dy, consumed, offsetInWindow, type)
+    ): Boolean = childHelper.dispatchNestedPreScroll(dx, dy, consumed, offsetInWindow, type)
 
-    override fun dispatchNestedFling(velocityX: Float, velocityY: Float, consumed: Boolean): Boolean =
-        childHelper.dispatchNestedFling(velocityX, velocityY, consumed)
+    override fun dispatchNestedFling(
+        velocityX: Float,
+        velocityY: Float,
+        consumed: Boolean,
+    ): Boolean = childHelper.dispatchNestedFling(velocityX, velocityY, consumed)
 
-    override fun dispatchNestedPreFling(velocityX: Float, velocityY: Float): Boolean =
-        childHelper.dispatchNestedPreFling(velocityX, velocityY)
+    override fun dispatchNestedPreFling(
+        velocityX: Float,
+        velocityY: Float,
+    ): Boolean = childHelper.dispatchNestedPreFling(velocityX, velocityY)
 }
 
 /**

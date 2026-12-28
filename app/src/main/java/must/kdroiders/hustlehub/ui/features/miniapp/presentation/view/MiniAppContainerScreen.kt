@@ -7,6 +7,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -27,7 +28,6 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -62,8 +62,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -77,10 +75,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -262,7 +261,7 @@ fun MiniAppContainerScreen(
                 ) {
                     isDeviceOnline =
                         networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                            networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                        networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
                     if (!isLocalMiniApp && !isDeviceOnline && isRetrying) {
                         isRetrying = false
                         hasNetworkError = true
@@ -317,11 +316,12 @@ fun MiniAppContainerScreen(
                 onBack()
             } else {
                 lastBackPressTimeMs = now
-                Toast.makeText(
-                    context,
-                    "Press back again to exit $title",
-                    Toast.LENGTH_SHORT,
-                ).show()
+                Toast
+                    .makeText(
+                        context,
+                        "Press back again to exit $title",
+                        Toast.LENGTH_SHORT,
+                    ).show()
             }
         }
     }
@@ -364,7 +364,8 @@ fun MiniAppContainerScreen(
         ) {
             AndroidView(
                 factory = { viewContext ->
-                    MiniAppWebViewPool.acquire(viewContext)
+                    MiniAppWebViewPool
+                        .acquire(viewContext)
                         .apply {
                             layoutParams =
                                 ViewGroup.LayoutParams(
@@ -564,7 +565,8 @@ fun MiniAppContainerScreen(
                                         "https" -> false
                                         "http" -> {
                                             if (policy.requireHttps) {
-                                                Timber.tag("MiniAppSecurity")
+                                                Timber
+                                                    .tag("MiniAppSecurity")
                                                     .w("[$appId] Blocked insecure http:// navigation: $uri")
                                                 true
                                             } else {
@@ -730,169 +732,169 @@ fun MiniAppContainerScreen(
                 modifier = Modifier.fillMaxSize(),
             )
 
-        if (rendererCrashed) {
-            MiniAppFallbackScreen(
-                appTitle = title,
-                icon = Icons.Filled.ErrorOutline,
-                badgeText = "Session Paused",
-                headline = "Stopped unexpectedly",
-                message = "Your HustleHub session is safe. Return to the app or reopen $title.",
-                isError = true,
-                primaryButtonText = null,
-                onPrimaryClick = null,
-                onBackClick = onBack,
-            )
-        } else if (isRetrying) {
-            MiniAppLoadingScreen(appTitle = title)
-        } else if (hasNetworkError) {
-            val online = isNetworkAvailable(context)
-            MiniAppFallbackScreen(
-                appTitle = title,
-                icon = Icons.Filled.CloudOff,
-                badgeText = if (online) "Connection Issue" else "Offline",
-                headline = if (online) "Unable to connect" else "You're offline",
-                message = if (online) {
-                    "We couldn't load $title right now. Please try again in a moment."
-                } else {
-                    "Reconnect to the internet and try again."
-                },
-                isError = false,
-                primaryButtonText = "Try Again",
-                onPrimaryClick = {
-                    val online = isNetworkAvailable(context)
-                    if (!isLocalMiniApp && !online) {
-                        hasNetworkError = true
-                        isRetrying = false
+            if (rendererCrashed) {
+                MiniAppFallbackScreen(
+                    appTitle = title,
+                    icon = Icons.Filled.ErrorOutline,
+                    badgeText = "Session Paused",
+                    headline = "Stopped unexpectedly",
+                    message = "Your HustleHub session is safe. Return to the app or reopen $title.",
+                    isError = true,
+                    primaryButtonText = null,
+                    onPrimaryClick = null,
+                    onBackClick = onBack,
+                )
+            } else if (isRetrying) {
+                MiniAppLoadingScreen(appTitle = title)
+            } else if (hasNetworkError) {
+                val online = isNetworkAvailable(context)
+                MiniAppFallbackScreen(
+                    appTitle = title,
+                    icon = Icons.Filled.CloudOff,
+                    badgeText = if (online) "Connection Issue" else "Offline",
+                    headline = if (online) "Unable to connect" else "You're offline",
+                    message = if (online) {
+                        "We couldn't load $title right now. Please try again in a moment."
                     } else {
-                        hasNetworkError = false
-                        isRetrying = true
-                        loadingProgress = 0
-                        webviewRef?.let { wv ->
-                            wv.settings.cacheMode =
-                                if (online) {
-                                    WebSettings.LOAD_DEFAULT
-                                } else {
-                                    WebSettings.LOAD_CACHE_ELSE_NETWORK
-                                }
-                            wv.loadUrl(currentPageUrl)
+                        "Reconnect to the internet and try again."
+                    },
+                    isError = false,
+                    primaryButtonText = "Try Again",
+                    onPrimaryClick = {
+                        val online = isNetworkAvailable(context)
+                        if (!isLocalMiniApp && !online) {
+                            hasNetworkError = true
+                            isRetrying = false
+                        } else {
+                            hasNetworkError = false
+                            isRetrying = true
+                            loadingProgress = 0
+                            webviewRef?.let { wv ->
+                                wv.settings.cacheMode =
+                                    if (online) {
+                                        WebSettings.LOAD_DEFAULT
+                                    } else {
+                                        WebSettings.LOAD_CACHE_ELSE_NETWORK
+                                    }
+                                wv.loadUrl(currentPageUrl)
+                            }
                         }
-                    }
-                },
-                onBackClick = onBack,
-            )
-        } else if (loadingProgress < 100) {
-            LinearProgressIndicator(
-                progress = { loadingProgress / 100f },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.TopCenter),
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-    }
-
-    // Native M-Pesa Payment Bottom Sheet
-    pendingPayment?.let { request ->
-        ModalBottomSheet(
-            onDismissRequest = {
-                // User dismissed without paying -> notify JS
-                webviewRef?.let { wv ->
-                    HustleBridgeImpl.dispatchPaymentResult(
-                        webView = wv,
-                        callbackId = request.callbackId,
-                        success = false,
-                        errorMessage = "Payment cancelled by student",
-                    )
-                }
-                pendingPayment = null
-            },
-            sheetState = rememberModalBottomSheetState(),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp),
-            ) {
-                Text(
-                    text = "Authorize Campus Payment",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
+                    },
+                    onBackClick = onBack,
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "App: $title",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = "Purpose: ${request.memo}",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = "Amount: KES ${request.amount}",
-                    style = MaterialTheme.typography.headlineMedium,
+            } else if (loadingProgress < 100) {
+                LinearProgressIndicator(
+                    progress = { loadingProgress / 100f },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.TopCenter),
                     color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
                 )
-                Spacer(modifier = Modifier.height(24.dp))
-                Button(
-                    onClick = {
-                        // Simulate successful STK completion for now
-                        webviewRef?.let { wv ->
-                            HustleBridgeImpl.dispatchPaymentResult(
-                                webView = wv,
-                                callbackId = request.callbackId,
-                                success = true,
-                                receiptNumber = "MHK" + System.currentTimeMillis().toString().takeLast(7),
-                            )
-                        }
-                        pendingPayment = null
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text("Pay with M-Pesa")
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = {
-                        webviewRef?.let { wv ->
-                            HustleBridgeImpl.dispatchPaymentResult(
-                                webView = wv,
-                                callbackId = request.callbackId,
-                                success = false,
-                                errorMessage = "User cancelled payment",
-                            )
-                        }
-                        pendingPayment = null
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text("Cancel")
-                }
-                Spacer(modifier = Modifier.height(16.dp))
             }
         }
-    }
 
-    pendingPermissionDialog?.let { pending ->
-        MiniAppPermissionDialog(
-            appTitle = title,
-            permissionTypes = pending.types,
-            onAllow = {
-                pendingPermissionDialog = null
-                grantWithRuntimeCheck(pending)
-            },
-            onDeny = {
-                pendingPermissionDialog = null
-                when (pending) {
-                    is PendingMiniAppPermission.WebResources -> pending.request.deny()
-                    is PendingMiniAppPermission.Geolocation ->
-                        pending.callback.invoke(pending.origin, false, false)
+        // Native M-Pesa Payment Bottom Sheet
+        pendingPayment?.let { request ->
+            ModalBottomSheet(
+                onDismissRequest = {
+                    // User dismissed without paying -> notify JS
+                    webviewRef?.let { wv ->
+                        HustleBridgeImpl.dispatchPaymentResult(
+                            webView = wv,
+                            callbackId = request.callbackId,
+                            success = false,
+                            errorMessage = "Payment cancelled by student",
+                        )
+                    }
+                    pendingPayment = null
+                },
+                sheetState = rememberModalBottomSheetState(),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp),
+                ) {
+                    Text(
+                        text = "Authorize Campus Payment",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "App: $title",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = "Purpose: ${request.memo}",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = "Amount: KES ${request.amount}",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(modifier = Modifier.height(24.dp))
+                    Button(
+                        onClick = {
+                            // Simulate successful STK completion for now
+                            webviewRef?.let { wv ->
+                                HustleBridgeImpl.dispatchPaymentResult(
+                                    webView = wv,
+                                    callbackId = request.callbackId,
+                                    success = true,
+                                    receiptNumber = "MHK" + System.currentTimeMillis().toString().takeLast(7),
+                                )
+                            }
+                            pendingPayment = null
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Pay with M-Pesa")
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            webviewRef?.let { wv ->
+                                HustleBridgeImpl.dispatchPaymentResult(
+                                    webView = wv,
+                                    callbackId = request.callbackId,
+                                    success = false,
+                                    errorMessage = "User cancelled payment",
+                                )
+                            }
+                            pendingPayment = null
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Cancel")
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
-            },
-        )
-    }
+            }
+        }
+
+        pendingPermissionDialog?.let { pending ->
+            MiniAppPermissionDialog(
+                appTitle = title,
+                permissionTypes = pending.types,
+                onAllow = {
+                    pendingPermissionDialog = null
+                    grantWithRuntimeCheck(pending)
+                },
+                onDeny = {
+                    pendingPermissionDialog = null
+                    when (pending) {
+                        is PendingMiniAppPermission.WebResources -> pending.request.deny()
+                        is PendingMiniAppPermission.Geolocation ->
+                            pending.callback.invoke(pending.origin, false, false)
+                    }
+                },
+            )
+        }
     }
 }
 
@@ -1147,7 +1149,10 @@ private fun interceptLocalMiniAppRequest(
     if (!requestUri.host.equals(expectedHost, ignoreCase = true)) return null
 
     val assetFolder = appId.removePrefix("must-")
-    val rawPath = requestUri.path?.trimStart('/').orEmpty().ifEmpty { "index.html" }
+    val rawPath = requestUri.path
+        ?.trimStart('/')
+        .orEmpty()
+        .ifEmpty { "index.html" }
     if (rawPath.contains("..")) return null
 
     val candidatePaths =
